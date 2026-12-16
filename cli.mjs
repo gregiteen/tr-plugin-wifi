@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { pathToFileURL } from "node:url";
+import { networkInterfaces } from "node:os";
 import {
   WifiError,
   connectNetwork,
@@ -232,9 +233,13 @@ export async function runFleet(flags, options = {}) {
   }
 
   const discovered = parseMeshNodesOutput(nodesRes.stdout);
+  // An exact address assigned to this machine identifies self without SSH or a login.
+  const localAddresses = new Set(Object.values((options.networkInterfaces || networkInterfaces)()).flat()
+    .filter((address) => address && !address.internal).map((address) => address.address));
   const results = await Promise.all(
     discovered.map(async (node) => {
-      if (node.hasLogin === false) {
+      const local = Boolean(node.ip && localAddresses.has(node.ip));
+      if (!local && node.hasLogin === false) {
         return {
           node: node.name,
           ip: node.ip,
@@ -244,7 +249,10 @@ export async function runFleet(flags, options = {}) {
         };
       }
       try {
-        const status = await runOnMeshNode(node.name, "status", flags, options);
+        const status = local
+          ? await getStatus({ interface: flags.interface, timeoutMs: flags.timeout ?? undefined, platform: options.platform, runner: options.runner })
+          : await runOnMeshNode(node.name, "status", flags, options);
+        if (status.ok !== true) throw new WifiError("STATUS_FAILED", "Node did not return a successful Wi-Fi status.");
         return {
           node: node.name,
           ip: node.ip,

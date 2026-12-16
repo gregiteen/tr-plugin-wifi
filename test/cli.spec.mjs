@@ -98,6 +98,7 @@ test("A-004: fleet reports ok, unconfigured, and unreachable mesh nodes honestly
     stderr: io.stderr,
     runner,
     trBin: "total-recall",
+    networkInterfaces: () => ({}),
   });
   assert.equal(code, 0);
   const payload = JSON.parse(io.getOut());
@@ -106,4 +107,19 @@ test("A-004: fleet reports ok, unconfigured, and unreachable mesh nodes honestly
   assert.equal(payload.failedCount, 2);
   assert.equal(payload.nodes.find((n) => n.node === "penguin").state, "unconfigured");
   assert.equal(payload.nodes.find((n) => n.node === "offline-box").state, "unreachable");
+});
+
+
+test("fleet reads exact local address without SSH or recorded login", async () => {
+  const io = makeCapture();
+  const runner = async (cmd, args) => {
+    if (args[0] === "mesh" && args[1] === "nodes") return { stdout: "  1    self    100.64.0.2    (unknown user)@100.64.0.2", stderr: "" };
+    if (cmd === "networksetup" && args[0] === "-listallhardwareports") return { stdout: "Hardware Port: Wi-Fi\nDevice: en1\nEthernet Address: aa:bb:cc:dd:ee:ff\n", stderr: "" };
+    if (cmd === "networksetup" && args[0] === "-getairportpower") return { stdout: "Wi-Fi Power (en1): On", stderr: "" };
+    throw new Error("No other command allowed in fixture");
+  };
+  assert.equal(await runCli(["fleet", "--json"], { stdout: io.stdout, stderr: io.stderr, runner, platform: "darwin", networkInterfaces: () => ({ mesh: [{ address: "100.64.0.2", internal: false }] }) }), 0);
+  const result = JSON.parse(io.getOut());
+  assert.equal(result.okCount, 1);
+  assert.equal(result.nodes[0].status.platform, "darwin");
 });
