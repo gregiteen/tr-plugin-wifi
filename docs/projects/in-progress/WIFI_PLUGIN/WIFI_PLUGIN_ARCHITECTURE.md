@@ -80,3 +80,6 @@ parseMacPreferredNetworks validates recognized interface-bound header/empty form
 
 ## Fleet freshness and published host dependency
 Fleet validates typed status at receipt and recomputes freshness at aggregation completion, withholding stale or malformed status objects. Report startedAt and observedAt distinguish collection start and completion. Existing eligible and not-applicable semantics preserved.
+
+## Qualified 0.1.2 owner distribution and installed peer verification
+Owner exact host peers are Core 3.52.28 and SSSS 0.17.0, with validated npm lock. Plugin Manager transfers the portable 26-file inventory; private commit-pinned Git install uses the same inventory/hash contract and retains previous source. Normal owner preflight installed a local dependency tree; shared dependency migration is a separate unverified infrastructure operation. Mac mini's Mesh endpoint currently returns HTTP 500, so remote nodes use pinned Git source rather than unverified peer bundles.

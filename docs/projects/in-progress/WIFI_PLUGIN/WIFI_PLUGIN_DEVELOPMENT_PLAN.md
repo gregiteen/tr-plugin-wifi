@@ -71,3 +71,6 @@ Added three macOS removal regressions; full suite 67/67 with no skips and live r
 
 ## Fleet freshness and published host dependency
 68/68 tests passed with the stale/future/malformed fleet regression; live fleet accepted both Macs. W11 concurrency/error distinctions verified; remaining full peer upgrade, cloud applicability, hardware and signing acceptance tracked separately. Coordinate Core owner scaffold refresh and installed runtime upgrade; do not publish through old host.
+
+## Qualified 0.1.2 owner distribution and installed peer verification
+68/68 tests and 2/2 clean configured gates passed at 31134c8, private push verified. Plugin Manager publication succeeded; cloud and MacBook 0.1.2 match owner SHA and pinned commit. Live fleet now correctly reports cloud not-applicable, both Macs observed, three unresolved roster entries. Remaining W-BUNDLE: successful Mesh peer delivery, final Core scaffold sync/qualification; W-EVENTS production signing, W12 isolated hardware/recovery, remaining consumer and alert acceptance. Keep disruptive operations disabled.

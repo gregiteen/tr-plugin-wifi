@@ -75,3 +75,6 @@ Require exact saved network identity, no ambiguity or active association, and ve
 
 ## Fleet freshness and published host dependency
 A fleet success must contain a valid observation timestamp and typed link/radio/platform/interface values. At report completion, exclude observations older than 60 seconds or more than five seconds future-dated from current coverage. Never display their historical connected state as live.
+
+## Qualified 0.1.2 owner distribution and installed peer verification
+Release acceptance distinguishes owner publication, private Git installation and Mesh bundle delivery. Exact digest and immutable commit must be verified independently after remote execution, including transport timeout. Do not mark peer delivery complete from Store flags or a Git installation.

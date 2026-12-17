@@ -105,3 +105,6 @@ macOS preferred-network removal previously returned success on command completio
 
 ## Fleet freshness and published host dependency
 Fleet previously accepted incomplete and stale receipts as current observations. Added strict interface, platform, radio, link and timestamp validation and completion-time freshness. Live fleet accepts both Macs; other records remain explicitly unresolved. Registry Core 3.52.28 published at 940dece9b9f97a8c74fbacfe0b6265f2e16f6160; installed Mac mini/cloud 3.52.27, MacBook 3.52.25. WiFi scaffold check shows README and macOS source drift even before this correction.
+
+## Qualified 0.1.2 owner distribution and installed peer verification
+Core 3.52.28 is installed on Mac mini, cloud and MacBook. Corrected generated npm lock metadata (orphan gcp-metadata@7.0.1) and normal preflight succeeded. Qualified commit 31134c893bc4321edf3b2c32d87c9e69473d2878; full gates 2/2 clean. Plugin Manager published and locked 0.1.2; Mesh catalog returns HTTP 500 from Mac mini. Both peers successfully installed the commit-pinned private Git source, independently verified matching 26-file digest 70db9159b7afaf34aff749b55a869b10b98dc8d2ac08203781e2fc44f050d701. Cloud command timed out but installed state verified. No hosted Store or successful peer transport claim.
