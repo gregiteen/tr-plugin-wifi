@@ -66,3 +66,6 @@ Expose privacy-minimized passive Wi-Fi health with schema, observation time, fre
 
 ## Native provisioning and final owner Home increment
 Expose read-only health, signing policy and native helper readiness in Home. Provide explicit local-only helper-build, classified as a write, with no automatic compilation or radio mutation. Helper readiness is not hardware association evidence.
+
+## Fleet applicability and coverage correction
+Exclude only positively established non-applicable nodes from coverage denominator; keep offline, unsupported and inaccessible records visible and unresolved. Kernel absence is namespace-scoped evidence, not proof of physical hardware absence.

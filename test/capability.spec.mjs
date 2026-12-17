@@ -209,7 +209,7 @@ test("Linux nmcli parsers and fail-closed missing nmcli", async () => {
     throw err;
   };
   await assert.rejects(
-    () => getStatus({ platform: "linux", runner: missingRunner }),
+    () => getStatus({ platform: "linux", runner: missingRunner, wirelessInventory: { io: { readdir: async () => { throw new Error("unavailable"); } } } }),
     (err) => err instanceof WifiError && err.code === "NMCLI_MISSING"
   );
 });

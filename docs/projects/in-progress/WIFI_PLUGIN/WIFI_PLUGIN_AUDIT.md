@@ -96,3 +96,6 @@ Added versioned wifi.health.v1 projection and registered read-only health operat
 
 ## Native provisioning and final owner Home increment
 Target-local helper readiness and explicit provisioning are now available through the owner CLI. Live Mac mini helper-status and helper-build both verified arm64 source and binary hashes, without association. Full suite 62/62, no skips; Home click and isolated Chromium tests included. Canonical master is the only local and remote branch; one worktree. Full Code Quality request refused because an active machine-wide lock exists. Physical association and independent recovery are not verified.
+
+## Fleet applicability and coverage correction
+Live cloud kernel inventory has an empty ieee80211 class and visible Ethernet/virtual interfaces; no reason to install NetworkManager there. New Linux status fallback requires readable stable sysfs inventory and reports WIFI_NOT_APPLICABLE only when no registered wireless devices are observed. Current Mac mini fleet run sees both Macs connected, Chromebook offline, iPhone unsupported-platform, old Mac inventory-only unobserved, cloud still NMCLI_MISSING because its installed plugin predates this fix. No records removed.

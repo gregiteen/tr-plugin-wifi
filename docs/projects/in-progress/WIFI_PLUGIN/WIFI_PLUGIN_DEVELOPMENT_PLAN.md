@@ -62,3 +62,6 @@ Implemented and verified callable owner health operation and four privacy/freshn
 
 ## Native provisioning and final owner Home increment
 Owner readiness and Home controls are implemented and verified. Consolidate reviewed code on master, requalify exact revision, and coordinate scaffold refresh with Core owner. Keep remote disruptive changes disabled and do not treat fixture results as live Linux association, production signing or independent recovery proof.
+
+## Fleet applicability and coverage correction
+64/64 owner tests pass, including two new inventory and fleet regression cases. Live candidate fleet distinguishes offline/unsupported/inventory-only correctly. Verify cloud not-applicable through installed release after Core compatibility; do not install NetworkManager or delete Mesh records to improve metrics.

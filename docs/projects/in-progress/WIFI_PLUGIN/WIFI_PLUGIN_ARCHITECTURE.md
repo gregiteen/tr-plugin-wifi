@@ -71,3 +71,6 @@ capability/health.mjs projects the native observation into wifi.health.v1 and re
 
 ## Native provisioning and final owner Home increment
 The owner CLI dispatches helper-status/helper-build to the existing verified native helper module, rejects remote and mutation flags, and returns only readiness and provenance metadata. Home uses read-only commands; the explicit build remains a CLI operation. CLI direct entry uses process.exitCode to permit output flushing.
+
+## Fleet applicability and coverage correction
+linuxWirelessInventory reads the kernel net and ieee80211 classes, checks per-interface wireless and phy80211 entries and verifies the inventory is stable. Failure to inspect returns unknown. Fleet respects authoritative access_state and differentiates inventory-only, offline and reported unsupported mobile OS before dispatch. eligibleCount plus notApplicableCount preserve total; failedCount counts unresolved eligible records.
