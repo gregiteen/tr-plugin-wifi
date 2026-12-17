@@ -69,3 +69,6 @@ Expose read-only health, signing policy and native helper readiness in Home. Pro
 
 ## Fleet applicability and coverage correction
 Exclude only positively established non-applicable nodes from coverage denominator; keep offline, unsupported and inaccessible records visible and unresolved. Kernel absence is namespace-scoped evidence, not proof of physical hardware absence.
+
+## macOS profile removal verification
+Require exact saved network identity, no ambiguity or active association, and verified absence after macOS removal. Refuse when active SSID is redacted or unknown; preserve significant SSID spaces. Do not treat command completion as verified deletion.

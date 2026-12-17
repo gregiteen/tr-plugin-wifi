@@ -99,3 +99,6 @@ Target-local helper readiness and explicit provisioning are now available throug
 
 ## Fleet applicability and coverage correction
 Live cloud kernel inventory has an empty ieee80211 class and visible Ethernet/virtual interfaces; no reason to install NetworkManager there. New Linux status fallback requires readable stable sysfs inventory and reports WIFI_NOT_APPLICABLE only when no registered wireless devices are observed. Current Mac mini fleet run sees both Macs connected, Chromebook offline, iPhone unsupported-platform, old Mac inventory-only unobserved, cloud still NMCLI_MISSING because its installed plugin predates this fix. No records removed.
+
+## macOS profile removal verification
+macOS preferred-network removal previously returned success on command completion alone; parser silently accepted malformed output and trimmed significant SSID spaces. Corrected exact interface-bound inventory, active/unknown association refusal and absence readback. 67/67 tests passed; live preferred listing on Mac mini confirms ten entries without exposing names. No actual deletion.

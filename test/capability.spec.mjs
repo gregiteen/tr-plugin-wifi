@@ -129,7 +129,7 @@ test("A-001: macOS parsers report active link honestly when SSID is redacted", (
 test("macOS adapter getStatus, scanNetworks, listPreferred, setPower, connect, forget", async t => {
   const nativeHelper = await nativeHelperFixture(t);
   const calls = [];
-  let radio = "On";
+  let radio = "On", saved = ["StudioNet", "GuestNet"];
   const runner = async (cmd, args, options) => {
     calls.push([cmd, args]);
     if (cmd === "networksetup" && args[0] === "-listallhardwareports") {
@@ -145,7 +145,7 @@ test("macOS adapter getStatus, scanNetworks, listPreferred, setPower, connect, f
       return { stdout: SAMPLE_AIRPORT_JSON, stderr: "" };
     }
     if (cmd === "networksetup" && args[0] === "-listpreferredwirelessnetworks") {
-      return { stdout: "Preferred networks on en1:\n\tStudioNet\n\tGuestNet\n", stderr: "" };
+      return { stdout: "Preferred networks on en1:\n" + saved.map(name => "\t" + name + "\n").join(""), stderr: "" };
     }
     if (cmd === "networksetup" && args[0] === "-setairportpower") {
       radio = args[2] === "on" ? "On" : "Off";
@@ -157,6 +157,7 @@ test("macOS adapter getStatus, scanNetworks, listPreferred, setPower, connect, f
       return { stdout: "ASSOCIATED\n", stderr: "" };
     }
     if (cmd === "networksetup" && args[0] === "-removepreferredwirelessnetwork") {
+      saved = saved.filter(name => name !== args[2]);
       return { stdout: "", stderr: "" };
     }
     throw new Error(`Unexpected command: ${cmd} ${args.join(" ")}`);

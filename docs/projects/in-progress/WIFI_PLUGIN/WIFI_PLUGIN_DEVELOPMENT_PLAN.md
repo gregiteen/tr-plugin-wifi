@@ -65,3 +65,6 @@ Owner readiness and Home controls are implemented and verified. Consolidate revi
 
 ## Fleet applicability and coverage correction
 64/64 owner tests pass, including two new inventory and fleet regression cases. Live candidate fleet distinguishes offline/unsupported/inventory-only correctly. Verify cloud not-applicable through installed release after Core compatibility; do not install NetworkManager or delete Mesh records to improve metrics.
+
+## macOS profile removal verification
+Added three macOS removal regressions; full suite 67/67 with no skips and live read-only preferred listing passed. Requalify committed source; isolated hardware deletion and recovery remain unverified. Core 3.52.28 remains unpublished; peer distribution stays disabled until compatible runtime.

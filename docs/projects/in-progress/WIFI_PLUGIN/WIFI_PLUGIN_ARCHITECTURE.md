@@ -74,3 +74,6 @@ The owner CLI dispatches helper-status/helper-build to the existing verified nat
 
 ## Fleet applicability and coverage correction
 linuxWirelessInventory reads the kernel net and ieee80211 classes, checks per-interface wireless and phy80211 entries and verifies the inventory is stable. Failure to inspect returns unknown. Fleet respects authoritative access_state and differentiates inventory-only, offline and reported unsupported mobile OS before dispatch. eligibleCount plus notApplicableCount preserve total; failedCount counts unresolved eligible records.
+
+## macOS profile removal verification
+parseMacPreferredNetworks validates recognized interface-bound header/empty forms and tab-indented entries. forgetMacNetwork checks exact inventory, native status with no profiler fallback, blocks active or indistinguishable SSID, and verifies post-removal inventory. Errors are sanitized; native state may still change concurrently, so this does not establish independent recovery.
