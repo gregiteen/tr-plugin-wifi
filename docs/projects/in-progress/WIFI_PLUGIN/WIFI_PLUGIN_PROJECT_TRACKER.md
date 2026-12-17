@@ -6,7 +6,7 @@
 - [x] W-BRAIN Register project brain and SSSS; verify actual state.
 - [x] W-DEPS Declare current required package versions and verify.
 - [x] W-GATES Configure and run Code Quality gates.
-- [ ] W-ORIGIN Resolve private repository identity and approved remote.
+- [x] W-ORIGIN Resolve private repository identity and approved remote.
 ## Phase 1 — Safety
 - [x] W01 Remote disconnect confirmation fixture.
 - [x] W02 Reject invalid interfaces fixture.
@@ -52,3 +52,4 @@
 | 2026-12-17T10:49:25.164Z | Chat | Added recovery readiness capability and CLI/Home integration with read-only native prerequisite checks | 44/44 tests PID 50770 exit 0, headless Chrome and real PQ SSSS included; live Mac recovery PID 50991 exit 0 confirms unsupported independent provider, remoteDisruptiveAllowed=false. Linux permission checks fixture only; official NetworkManager checkpoint API verified. No checkpoint creation, rollback, live mutation, deployment or MetaHarness. |
 | 2026-12-17T10:54:00.976Z | Antigravity | Resumed authorized publication; created verified private GitHub origin via Plugin Manager | Repository ID 1500535757, private true, no push yet; independent recovery and hardware acceptance remain open |
 | 2026-12-17T10:54:48.062Z | Antigravity | Release privacy hygiene: ignore generated agent scaffold and private brain artifacts; preserve local brain | Git status confirms only plugin source, tests and project documentation remain; fast gate a6f5254e-b611-4930-9281-8967af9156d7 passed |
+| 2026-12-17T11:03:56.010Z | Antigravity | Verified pushed ca1ff70 on isolated source-only cloud test snapshot; local machine lock left intact | 31 SHA256 checks matched, snapshot manifest c0806f3734ead35d288f343dd9d02f70117ae7c2506288ec8d2e70dbb7261bd3; full quality receipt 186992d8-8c0f-4f42-a711-7a29663d07b3, 2/2 gates exit 0; hardware checks remain outstanding |
