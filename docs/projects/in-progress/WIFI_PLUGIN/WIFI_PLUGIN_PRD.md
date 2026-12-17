@@ -72,3 +72,6 @@ Exclude only positively established non-applicable nodes from coverage denominat
 
 ## macOS profile removal verification
 Require exact saved network identity, no ambiguity or active association, and verified absence after macOS removal. Refuse when active SSID is redacted or unknown; preserve significant SSID spaces. Do not treat command completion as verified deletion.
+
+## Fleet freshness and published host dependency
+A fleet success must contain a valid observation timestamp and typed link/radio/platform/interface values. At report completion, exclude observations older than 60 seconds or more than five seconds future-dated from current coverage. Never display their historical connected state as live.

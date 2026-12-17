@@ -102,3 +102,6 @@ Live cloud kernel inventory has an empty ieee80211 class and visible Ethernet/vi
 
 ## macOS profile removal verification
 macOS preferred-network removal previously returned success on command completion alone; parser silently accepted malformed output and trimmed significant SSID spaces. Corrected exact interface-bound inventory, active/unknown association refusal and absence readback. 67/67 tests passed; live preferred listing on Mac mini confirms ten entries without exposing names. No actual deletion.
+
+## Fleet freshness and published host dependency
+Fleet previously accepted incomplete and stale receipts as current observations. Added strict interface, platform, radio, link and timestamp validation and completion-time freshness. Live fleet accepts both Macs; other records remain explicitly unresolved. Registry Core 3.52.28 published at 940dece9b9f97a8c74fbacfe0b6265f2e16f6160; installed Mac mini/cloud 3.52.27, MacBook 3.52.25. WiFi scaffold check shows README and macOS source drift even before this correction.

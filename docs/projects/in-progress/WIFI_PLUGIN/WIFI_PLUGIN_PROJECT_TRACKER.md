@@ -16,7 +16,7 @@
 - [ ] W06 Linux profile-safe forget.
 - [x] W07 Distinguish profile name from SSID.
 - [x] W08 Honest macOS unknown/invalid scan.
-- [ ] W11 Fleet concurrency/error distinctions.
+- [x] W11 Fleet concurrency/error distinctions.
 - [ ] W12 Verify changes and independent recovery.
 ## Phase 2 — Diagnostics
 - [ ] W-DIAG Typed passive diagnosis, approved probes, manifest/CLI tests.
@@ -77,3 +77,4 @@
 | 2026-12-17T13:06:18.483Z | Antigravity | Completed fleet correction and full owner gate after machine lock cleared | Full 2/2 gates exit0 run f31e3ec0-0727-4bf8-95e9-3bdecf486650 PID41123, modified source; prior owner documentation commit b4cc38a preserved. Consolidate and rerun full gate against clean revision before publication. |
 | 2026-12-17T13:22:33.561Z | Antigravity | Pushed qualified WiFi owner source to verified private origin master; verified live readiness and distribution dependencies | Private repo visibility verified through GitHub; push PID89885 exit0; origin and local 32f37aea5c2d49e2be0fde33a9b3519f50c10b7e match PID91034. Exact clean full gate 970d4fc3-2925-4e38-b328-560408aff702. Candidate 25 runtime files 136452 bytes SHA256 23c7b19d9128ff66202fee3368c2f0a0f0a3cb1ce68f0679b817cb3a80fad939; all share flags false. Registry Core 3.52.27 PID93408; Mac mini/cloud 3.52.27, MacBook 3.52.25. Live local health fresh link-observed PID93482, signing unsupported PID94274, independent recovery unverified PID94542. Hold distribution until compatible Core is qualified and installed; no other repository edits, network mutation or MetaHarness. |
 | 2026-12-17T13:36:05.714Z | Antigravity | Corrected macOS profile removal verification and strict preferred inventory; checked peer compatibility | Full suite 67/67 no skips PID44562; live preferred inventory 10 entries verified without mutation. Core registry and Mac mini/cloud 3.52.27, MacBook 3.52.25; expected peer owner checkout paths absent, no new checkout. Full gate earlier blocked active lock PID39128. New code requires immutable requalification, no sharing or MetaHarness. |
+| 2026-12-17T14:38:59.630Z | Antigravity | Verified fleet freshness, typed observation acceptance, bounded concurrency and error classification; reconciled published Core dependency | 68/68 tests zero skips PID75863; live fleet accepted both Macs, other four explicitly unresolved. Core registry 3.52.28 gitHead 940dece9, installed Mac mini/cloud 3.52.27, MacBook 3.52.25; Core scaffold check reported two WiFi files and stale pin before this correction. W11 verified; release and hardware gates remain open. No unrelated repo edits, radio mutation or MetaHarness. |

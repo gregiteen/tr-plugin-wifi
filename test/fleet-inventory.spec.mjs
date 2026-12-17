@@ -34,7 +34,7 @@ test("fleet retains unobserved devices, skips non-live inventory rows, and separ
  const runner=async(cmd,args)=>{
   if(args[1]==="nodes")return {stdout:JSON.stringify({nodes})};
   calls.push(args[2]);
-  return {stdout:JSON.stringify(args[2]==="cloud" ? {ok:false,error:{code:"WIFI_NOT_APPLICABLE"}} : {ok:true,interface:"en1",connected:true})};
+  return {stdout:JSON.stringify(args[2]==="cloud" ? {ok:false,error:{code:"WIFI_NOT_APPLICABLE"}} : {ok:true,platform:"darwin",power:"on",interface:"en1",connected:true,observedAt:new Date().toISOString()})};
  };
  const report=await runFleet({}, {runner,networkInterfaces:()=>({})});
  assert.deepEqual(calls,["mac","cloud"]);
@@ -49,4 +49,22 @@ test("fleet retains unobserved devices, skips non-live inventory rows, and separ
  assert.equal((await runFleet({}, {runner,networkInterfaces:()=>({})})).coverage,"complete");
  nodes.shift();
  assert.equal((await runFleet({}, {runner,networkInterfaces:()=>({})})).coverage,"not-applicable");
+});
+
+test("fleet never counts expired, future-dated or malformed observations as current", async () => {
+  const names = ["fresh", "expired", "future", "missing", "invalid-link"];
+  const runner = async (cmd,args) => {
+    if (args[1] === "nodes") return { stdout: JSON.stringify(names.map(name => ({name,login:"fixture"}))) };
+    const status = {ok:true,platform:"darwin",power:"on",interface:"en1",connected:true,observedAt:new Date().toISOString()};
+    if (args[2] === "expired") status.observedAt = new Date(Date.now()-61000).toISOString();
+    if (args[2] === "future") status.observedAt = new Date(Date.now()+60000).toISOString();
+    if (args[2] === "missing") delete status.observedAt;
+    if (args[2] === "invalid-link") status.connected = "true";
+    return {stdout:JSON.stringify(status)};
+  };
+  const report = await runFleet({}, {runner,networkInterfaces:()=>({})});
+  assert.equal(report.okCount,1);
+  assert.equal(report.failedCount,4);
+  assert.deepEqual(report.nodes.map(n=>n.state),["ok","stale","status-error","status-error","status-error"]);
+  for (const row of report.nodes.slice(1)) assert.equal(row.status,undefined);
 });

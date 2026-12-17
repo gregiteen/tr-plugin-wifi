@@ -77,3 +77,6 @@ linuxWirelessInventory reads the kernel net and ieee80211 classes, checks per-in
 
 ## macOS profile removal verification
 parseMacPreferredNetworks validates recognized interface-bound header/empty forms and tab-indented entries. forgetMacNetwork checks exact inventory, native status with no profiler fallback, blocks active or indistinguishable SSID, and verifies post-removal inventory. Errors are sanitized; native state may still change concurrently, so this does not establish independent recovery.
+
+## Fleet freshness and published host dependency
+Fleet validates typed status at receipt and recomputes freshness at aggregation completion, withholding stale or malformed status objects. Report startedAt and observedAt distinguish collection start and completion. Existing eligible and not-applicable semantics preserved.

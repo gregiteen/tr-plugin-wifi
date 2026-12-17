@@ -68,3 +68,6 @@ Owner readiness and Home controls are implemented and verified. Consolidate revi
 
 ## macOS profile removal verification
 Added three macOS removal regressions; full suite 67/67 with no skips and live read-only preferred listing passed. Requalify committed source; isolated hardware deletion and recovery remain unverified. Core 3.52.28 remains unpublished; peer distribution stays disabled until compatible runtime.
+
+## Fleet freshness and published host dependency
+68/68 tests passed with the stale/future/malformed fleet regression; live fleet accepted both Macs. W11 concurrency/error distinctions verified; remaining full peer upgrade, cloud applicability, hardware and signing acceptance tracked separately. Coordinate Core owner scaffold refresh and installed runtime upgrade; do not publish through old host.

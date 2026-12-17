@@ -92,7 +92,7 @@ test("A-004: fleet reports ok, unconfigured, and transport errors honestly", asy
     }
     if (args[0] === "mesh" && args[1] === "exec" && args[2] === "macmini") {
       return {
-        stdout: JSON.stringify({ ok: true, interface: "en1", connected: true, ipv4: "10.0.0.5" }),
+        stdout: JSON.stringify({ ok: true, platform: "darwin", power: "on", interface: "en1", connected: true, ipv4: "10.0.0.5", observedAt: new Date().toISOString() }),
         stderr: "",
       };
     }
@@ -212,7 +212,7 @@ test("fleet bounds simultaneous observations and distinguishes transport and sta
     if (args[2] === "fixture-1") throw new Error("transport unknown");
     if (args[2] === "fixture-2") return { stdout: JSON.stringify({ ok: false, error: { code: "NO_WIFI_INTERFACE" } }), stderr: "" };
     if (args[2] === "fixture-3") return { stdout: '{"unexpected":true}', stderr: "" };
-    return { stdout: JSON.stringify({ ok: true, interface: "en1", connected: null }), stderr: "" };
+    return { stdout: JSON.stringify({ ok: true, platform: "darwin", power: "unknown", interface: "en1", connected: null, observedAt: new Date().toISOString() }), stderr: "" };
   };
   assert.equal(await runCli(["fleet", "--json"], { stdout: io.stdout, stderr: io.stderr, runner, networkInterfaces: () => ({}) }), 0);
   const report = JSON.parse(io.getOut());
