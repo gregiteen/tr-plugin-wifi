@@ -111,3 +111,6 @@ Core 3.52.28 is installed on Mac mini, cloud and MacBook. Corrected generated np
 
 ## Home target-scope acceptance increment
 Home currently only inspects the execution host and cannot select a Mesh node/interface despite R7. Add explicitly applied read-only scope and clear all prior evidence/confirmations on change.
+
+## Diagnostic receipt integrity
+Remote diagnose accepted successful but stale, future-dated, malformed or mismatched interface receipts. Require fresh passive typed evidence before presenting diagnosis as current.

@@ -86,3 +86,6 @@ Owner exact host peers are Core 3.52.28 and SSSS 0.17.0, with validated npm lock
 
 ## Home target-scope acceptance increment
 Use existing owner CLI --node/--interface flags with no separate transport. Fleet stays fleet-wide; native helper and signing readiness stay execution-host scoped. Serialize target application with command execution.
+
+## Diagnostic receipt integrity
+Apply a shared diagnosis receipt validator at the CLI boundary; DNS/internet/Mesh remain untested. Retain the existing pure diagnosis projection for signed historical observations.

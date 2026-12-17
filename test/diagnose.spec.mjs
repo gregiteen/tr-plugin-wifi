@@ -22,7 +22,7 @@ test("unknown link state remains unknown; radio off is blocked", () => {
 });
 test("diagnose CLI routes to Mesh owner with no mutation", async () => {
   let output = "";
-  const result = diagnoseStatus({ power: "on", connected: true });
+  const result = diagnoseStatus({ power: "on", connected: true, platform:"darwin", interface:"en1", observedAt:new Date().toISOString() });
   const code = await runCli(["diagnose", "--node", "lab", "--json"], {
     stdout: { write: (s) => { output += s; } },
     runner: async (cmd, args) => {
@@ -48,4 +48,26 @@ test("diagnose CLI uses existing macOS status reader", async () => {
   });
   assert.equal(code, 0);
   assert.equal(JSON.parse(output).layers.association.state, "ok");
+});
+
+test("diagnose refuses stale, future, mismatched and invented passive receipts", async () => {
+  for (const change of [
+    r => { r.observedAt = new Date(Date.now()-61000).toISOString(); },
+    r => { r.observedAt = new Date(Date.now()+60000).toISOString(); },
+    r => { r.interface = "en2"; },
+    r => { r.layers.internet = {state:"ok",reason:"REACHABLE"}; },
+    r => { delete r.layers.association; },
+    r => { r.layers.radio.reason = "unverified"; }
+  ]) {
+    const result = diagnoseStatus({power:"on",connected:true,platform:"darwin",interface:"en1",observedAt:new Date().toISOString()});
+    change(result);
+    let output = "";
+    const code = await runCli(["diagnose","--node","lab","--interface","en1","--json"], {
+      stdout:{write:s=>{output+=s;}},stderr:{write:s=>{output+=s;}},
+      runner:async()=>({stdout:JSON.stringify(result)})
+    });
+    assert.notEqual(code,0);
+    assert.match(output,/DIAGNOSIS_UNVERIFIED/);
+    assert.doesNotMatch(output,/"layers":/);
+  }
 });

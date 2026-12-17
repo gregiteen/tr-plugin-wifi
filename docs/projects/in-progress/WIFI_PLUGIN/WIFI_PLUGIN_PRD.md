@@ -81,3 +81,6 @@ Release acceptance distinguishes owner publication, private Git installation and
 
 ## Home target-scope acceptance increment
 Home shall accept a selected node and optional interface for read-only inspection. Remote selection disables radio changes and local-only observation/helper/signing actions. Scope changes require a new live reading, never reuse previous confirmation.
+
+## Diagnostic receipt integrity
+Diagnosis must validate timestamp, platform, exact requested interface and passive layer states on both local and remote reads. Reject stale or malformed receipts without claiming connectivity.

@@ -17,6 +17,7 @@ import {
   validateSsid,
 } from "./capability/index.mjs";
 import { defaultRunner } from "./capability/validate.mjs";
+import { verifyDiagnosticReceipt } from "./capability/diagnose.mjs";
 import { recordObservation, observationReadiness } from "./observation.mjs";
 import { projectHealth, sanitizeHealth } from "./capability/health.mjs";
 import { buildMacHelper, verifyMacHelper } from "./capability/mac-helper.mjs";
@@ -529,6 +530,7 @@ export async function runCli(argv = process.argv.slice(2), options = {}) {
       }
       result = await runOnMeshNode(flags.node, subcommand, flags, options);
       if (result.ok !== true) throw new WifiError(result.error?.code || "REMOTE_OPERATION_FAILED", result.error?.message || "Remote Wi-Fi operation did not succeed.");
+      if (subcommand === "diagnose") result = verifyDiagnosticReceipt(result, { interface: flags.interface });
     } else if (subcommand === "status" || subcommand === "diagnose" || subcommand === "recovery") {
       result = await getStatus({
         interface: flags.interface,
@@ -536,7 +538,7 @@ export async function runCli(argv = process.argv.slice(2), options = {}) {
         platform: options.platform,
         runner: options.runner,
       });
-      if (subcommand === "diagnose") result = diagnoseStatus(result);
+      if (subcommand === "diagnose") result = verifyDiagnosticReceipt(diagnoseStatus(result), { interface: flags.interface });
       if (subcommand === "recovery") result = await assessRecovery(result, { runner: options.runner });
     } else if (subcommand === "scan") {
       result = await scanNetworks({

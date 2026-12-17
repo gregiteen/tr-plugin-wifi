@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import { nativeHelperFixture } from "./helper-fixture.mjs";
 import { parseMeshNodesOutput, runCli } from "../cli.mjs";
+import { diagnoseStatus } from "../capability/diagnose.mjs";
 
 function makeCapture() {
   let out = "";
@@ -232,7 +233,7 @@ test("live Mesh contract preserves remote JSON flag and unwraps receipt", async 
   const io = makeCapture();
   const runner = async (cmd, args) => {
     assert.deepEqual(args, ["mesh", "exec", "macmini", "--timeout", "20", "'total-recall' 'wifi' 'diagnose' '--json'", "--json"]);
-    return { stdout: JSON.stringify({ success: true, exitCode: 0, stdout: JSON.stringify({ ok: true, platform: "darwin", interface: "en1", layers: {} }), stderr: "" }), stderr: "" };
+    return { stdout: JSON.stringify({ success: true, exitCode: 0, stdout: JSON.stringify(diagnoseStatus({ platform: "darwin", interface: "en1", power: "on", connected: true, observedAt: new Date().toISOString() })), stderr: "" }), stderr: "" };
   };
   assert.equal(await runCli(["diagnose", "--node", "macmini", "--json"], { stdout: io.stdout, stderr: io.stderr, runner }), 0);
   assert.equal(JSON.parse(io.getOut()).node, "macmini");

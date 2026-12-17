@@ -77,3 +77,6 @@ Added three macOS removal regressions; full suite 67/67 with no skips and live r
 
 ## Home target-scope acceptance increment
 Implement scoped Home read operations and deterministic browser/DOM tests; retain native recovery restrictions. Version any changed portable source as a new patch candidate, not a mutation of the qualified 0.1.2 release.
+
+## Diagnostic receipt integrity
+Add deterministic rejection fixtures for stale, future-dated, mismatched and invented reachability receipts. Requalify source and version a changed portable package separately.
