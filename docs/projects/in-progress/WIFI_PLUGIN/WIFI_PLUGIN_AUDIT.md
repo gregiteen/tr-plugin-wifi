@@ -126,3 +126,7 @@ Reconciled source history through 85cc206: ca1ff70 native credentials/diagnostic
 
 ## Zero-terminal local connection — 2026-12-17
 Physical MacBook en0 power-cycle and independent Mesh reconnection verified; native stdin-only secure association succeeded at 23:18:27Z. Owner Home lacked secure connect and helper provisioning despite backend readiness. Core plugin-frame.ts supports host.run(subcommand,args,{stdin}) and PluginPanel.tsx deliberately strips secret output; route requires config:write and validates a declared stdin secret. Local execution host is not necessarily the user's browser device.
+
+
+## Upgrade readiness — 2026-12-17
+A live pinned upgrade removed the derived native helper from MacBook. Rebuilt successfully through Mesh without altering radio state. Cloud health incorrectly flattened verified device absence to unknown; fleet correctly reports not-applicable. Chromebook is offline and the cloud lacks a Wi-Fi radio.

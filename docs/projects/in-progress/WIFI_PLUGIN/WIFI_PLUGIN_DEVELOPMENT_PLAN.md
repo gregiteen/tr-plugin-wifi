@@ -92,3 +92,7 @@ Add owner panel and manifest opt-in, scoped UI tests including denied and stale 
 
 ## Zero-terminal local connection — 2026-12-17
 Version 0.1.6 candidate separately from locked 0.1.5. Validate real browser interaction and DOM against stripped secret-operation acknowledgement, exact local interface, no password argument, input cleared, remote denial and fresh status evidence. Qualify, publish immutable artifact, propagate to reachable hosts and sync Core scaffold. Physical MacBook association and power cycle passed; Linux physical profile/rollback and authorized live customer browser remain distinct. Do not claim stored credentials are created automatically.
+
+
+## Upgrade readiness — 2026-12-17
+Requalify 0.1.7, publish, pin-propagate, rebuild native helpers on both Macs after upgrade and verify current health. Do not grant remote disruptive authority; Linux physical qualification requires a reachable radio and production signing requires explicit Auth-backed SSSS policy.

@@ -101,3 +101,7 @@ A standalone custom element opts into Remote's existing scoped host. It calls on
 
 ## Zero-terminal local connection — 2026-12-17
 0.1.6 ui/home.js uses the existing Core sandbox host.run secret stdin contract, never includes password in argv or output, clears password and approval before dispatch, suppresses credential-operation errors, refreshes status after owner acknowledgement. Local target and fresh interface required; scope change clears form and scan suggestions. Direct Auth credential reference uses existing --secret-key; no new cross-plugin secret transport. Explicit helper-build invokes existing owner command. Remote panel unchanged.
+
+
+## Upgrade readiness — 2026-12-17
+0.1.7 local Home checks helper readiness, builds only if missing, revalidates the same fresh radio/interface before credential release, and aborts on unverified provenance or disconnected scope. CLI health preserves only canonical WIFI_NOT_APPLICABLE with a fixed sanitized message; other errors remain unverified.

@@ -32,13 +32,16 @@ test("Home browser DOM: structured rendering, freshness, confirmation and serial
   // The real sandbox strips credential-operation output. Test that contract.
   const originalRun = home.host.run;
   const joins = [];
+  const helperCalls = [];
+  let helperReadiness = "missing";
   home.host.run = async (command,args,options) => {
     if (command === "connect") {
       joins.push({args,options});
       reading = {...status(),ssid:"Fixture"};
       return {ok:true};
     }
-    if (command === "helper-build") return {ok:true,readiness:"verified"};
+    if (command === "helper-status") { helperCalls.push(command); return {ok:true,readiness:helperReadiness}; }
+    if (command === "helper-build") { helperCalls.push(command); helperReadiness = "verified"; return {ok:true,readiness:"verified"}; }
     return originalRun(command,args);
   };
   $("#join-ssid").value = "Fixture";
@@ -49,7 +52,16 @@ test("Home browser DOM: structured rendering, freshness, confirmation and serial
   await home.joinNetwork();
   assert.deepEqual(JSON.parse(JSON.stringify(joins[0])), {args:["--ssid","Fixture","--interface","en1","--json"],options:{stdin:"fixture-only-password"}});
   assert.equal($("#join-password").value,"");
+  assert.deepEqual(helperCalls,["helper-status","helper-build"]);
   assert.match($("#join-result").textContent,/Fresh link status verified/);
+  helperReadiness = "unverified";
+  $("#join-password").value = "fixture-only-password";
+  $("#join-confirm").checked = true;
+  await home.joinNetwork();
+  assert.equal(joins.length,1);
+  assert.equal($("#join-password").value,"");
+  assert.deepEqual(helperCalls,["helper-status","helper-build","helper-status"]);
+  assert.match($("#join-result").textContent,/could not be verified/);
   await home.prepareHelper();
   assert.match($("#join-result").textContent,/helper ready/);
   home.host.run = originalRun;

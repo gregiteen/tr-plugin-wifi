@@ -96,3 +96,7 @@ Release acceptance is satisfied for private origin, locked Store and exact pinne
 
 ## Zero-terminal local connection — 2026-12-17
 Users must not need a terminal. Local WiFi Home shall accept scanned or manually entered SSID, masked one-time password, existing Auth credential name, or explicit open-network mode; require affirmative confirmation; offer native helper preparation; show only evidence-supported result. Linux existing saved-profile requirement and remote read-only restriction remain. No automatic credential storage or plaintext persistence; saved credential creation remains with Auth.
+
+
+## Upgrade readiness — 2026-12-17
+An explicitly approved local graphical connect must prepare a missing verified-source helper without requiring terminal setup; tampered or unverified helpers must require explicit repair. Non-wireless hosts must report not-applicable distinctly.

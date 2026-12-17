@@ -50,3 +50,12 @@ test("health CLI routes remote read via Mesh, strips identity and refuses mutati
   assert.equal(JSON.parse(err).error.code,"HEALTH_SCOPE");
   assert.equal(calls,1);
 });
+
+test("health preserves only verified non-wireless applicability without identity", async () => {
+  let err = "";
+  const opts = {trBin:"total-recall",stdout:{write:()=>assert.fail("unexpected success")},stderr:{write:s=>err+=s},
+    runner:async()=>({stdout:JSON.stringify({ok:false,error:{code:"WIFI_NOT_APPLICABLE",message:"private-node"}})})};
+  assert.equal(await runCli(["health","--node","fixture","--json"],opts),1);
+  assert.equal(JSON.parse(err).error.code,"WIFI_NOT_APPLICABLE");
+  assert.doesNotMatch(err,/private-node|fixture/);
+});
