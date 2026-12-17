@@ -22,7 +22,8 @@
   },
   "scripts": {
     "test": "node --test test/*.spec.mjs",
-    "build:mac-helper": "swiftc -O -o capability/wifi-associate capability/wifi-associate.swift"
+    "build:mac-helper": "node capability/mac-helper.mjs build",
+    "verify:mac-helper": "node capability/mac-helper.mjs verify"
   },
   "peerDependencies": {
     "@gregiteen/ssss-cli": "0.17.0",

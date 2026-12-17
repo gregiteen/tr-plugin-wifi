@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { nativeHelperFixture } from "./helper-fixture.mjs";
 import {
   WifiError,
   connectNetwork,
@@ -125,7 +126,8 @@ test("A-001: macOS parsers report active link honestly when SSID is redacted", (
   assert.equal(airport.nearby[1].ssid, "LabNet-5G");
 });
 
-test("macOS adapter getStatus, scanNetworks, listPreferred, setPower, connect, forget", async () => {
+test("macOS adapter getStatus, scanNetworks, listPreferred, setPower, connect, forget", async t => {
+  const nativeHelper = await nativeHelperFixture(t);
   const calls = [];
   let radio = "On";
   const runner = async (cmd, args, options) => {
@@ -179,7 +181,7 @@ test("macOS adapter getStatus, scanNetworks, listPreferred, setPower, connect, f
   assert.equal(pwr.power, "off");
   assert.equal(pwr.verification, "radio-readback");
 
-  const conn = await connectNetwork("StudioNet", "topsecret", { platform: "darwin", runner });
+  const conn = await connectNetwork("StudioNet", "topsecret", { platform: "darwin", runner, nativeHelper });
   assert.equal(conn.ssid, "StudioNet");
 
   const forg = await forgetNetwork("GuestNet", { platform: "darwin", runner });

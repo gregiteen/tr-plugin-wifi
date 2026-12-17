@@ -17,6 +17,8 @@ coverage/
 
 # Generated native helper (built by the macOS release pipeline)
 capability/wifi-associate
+capability/wifi-associate.build.json
+capability/.wifi-helper-*/
 
 # Generated machine-local agent scaffold and private brain data; never distribute
 .agent/

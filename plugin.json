@@ -99,7 +99,9 @@
       "parseNmcliWifiList",
       "parseNmcliConnections",
       "diagnoseStatus",
-      "assessRecovery"
+      "assessRecovery",
+      "projectHealth",
+      "sanitizeHealth"
     ]
   },
   "cli": {
@@ -167,6 +169,41 @@
         "args": [
           { "name": "interface", "flag": "--interface", "label": "Wi-Fi interface name", "type": "string" },
           { "name": "node", "flag": "--node", "label": "Mesh node name", "type": "string" },
+          { "name": "json", "flag": "--json", "label": "JSON output", "type": "boolean" }
+        ]
+      },
+      {
+        "name": "health",
+        "description": "Read privacy-minimized passive Wi-Fi health for authorized consumers; no presence inference or reachability claim",
+        "effect": "read",
+        "output": "json",
+        "args": [
+          { "name": "node", "flag": "--node", "label": "Mesh node", "type": "string" },
+          { "name": "interface", "flag": "--interface", "label": "Wi-Fi interface", "type": "string" },
+          { "name": "json", "flag": "--json", "label": "JSON output", "type": "boolean" }
+        ]
+      },
+      {
+        "name": "helper-status",
+        "description": "Inspect target-local native association helper readiness without reading credentials",
+        "effect": "read",
+        "output": "json",
+        "args": [{ "name": "json", "flag": "--json", "label": "JSON output", "type": "boolean" }]
+      },
+      {
+        "name": "helper-build",
+        "description": "Explicitly compile and verify the native macOS association helper locally; no radio mutation",
+        "effect": "write",
+        "output": "json",
+        "timeout_ms": 150000,
+        "args": [{ "name": "json", "flag": "--json", "label": "JSON output", "type": "boolean" }]
+      },
+      {
+        "name": "evidence-status",
+        "description": "Inspect local signed observation policy and host compatibility without accessing keys or writing events",
+        "effect": "read",
+        "output": "json",
+        "args": [
           { "name": "json", "flag": "--json", "label": "JSON output", "type": "boolean" }
         ]
       },

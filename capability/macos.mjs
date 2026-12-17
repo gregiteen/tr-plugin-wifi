@@ -1,4 +1,4 @@
-import { fileURLToPath } from "node:url";
+import { verifyMacHelper } from "./mac-helper.mjs";
 import {
   WifiError,
   defaultRunner,
@@ -341,7 +341,7 @@ export async function connectMacNetwork(ssid, passphrase, options = {}) {
   const safeSsid = validateSsid(ssid);
   const runner = options.runner || defaultRunner;
   const port = await resolveMacWifiPort(options.interface, runner);
-  const helper = fileURLToPath(new URL("./wifi-associate", import.meta.url));
+  const helper = verifyMacHelper(options.nativeHelper).path;
   try {
     const res = await runner(helper, [port.device], {
       input: JSON.stringify({ ssid: safeSsid, passphrase: passphrase || null }),

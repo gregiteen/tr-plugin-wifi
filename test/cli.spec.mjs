@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
+import { nativeHelperFixture } from "./helper-fixture.mjs";
 import { parseMeshNodesOutput, runCli } from "../cli.mjs";
 
 function makeCapture() {
@@ -30,7 +31,8 @@ test("cli unknown subcommand fails closed with structured JSON error", async () 
   assert.equal(parsed.error.code, "UNKNOWN_SUBCOMMAND");
 });
 
-test("A-002: connect resolves passphrase from total-recall auth secret or stdin, never argv", async () => {
+test("A-002: connect resolves passphrase from total-recall auth secret or stdin, never argv", async t => {
+  const nativeHelper = await nativeHelperFixture(t);
   const io = makeCapture();
   const seen = [];
   const runner = async (cmd, args, options) => {
@@ -54,7 +56,7 @@ test("A-002: connect resolves passphrase from total-recall auth secret or stdin,
 
   const code = await runCli(
     ["connect", "--ssid", "LabNet", "--secret-key", "WIFI_PSK_LAB", "--json"],
-    { stdout: io.stdout, stderr: io.stderr, platform: "darwin", runner, trBin: "total-recall" }
+    { stdout: io.stdout, stderr: io.stderr, platform: "darwin", runner, nativeHelper, trBin: "total-recall" }
   );
   assert.equal(code, 0);
   const payload = JSON.parse(io.getOut());
@@ -68,7 +70,7 @@ test("A-002: connect resolves passphrase from total-recall auth secret or stdin,
   const stdin = Readable.from(["stdin-secret-456\n"]);
   const code2 = await runCli(
     ["connect", "--ssid", "LabNet", "--json"],
-    { stdout: io2.stdout, stderr: io2.stderr, platform: "darwin", runner, stdin }
+    { stdout: io2.stdout, stderr: io2.stderr, platform: "darwin", runner, nativeHelper, stdin }
   );
   assert.equal(code2, 0);
 });

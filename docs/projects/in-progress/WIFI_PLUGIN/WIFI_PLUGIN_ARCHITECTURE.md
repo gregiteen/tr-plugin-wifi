@@ -53,3 +53,21 @@ capability/recovery.mjs uses read-only native nmcli version/permissions on Linux
 
 ## Mesh JSON transport contract
 Wi-Fi sends a shell-quoted single remote command through Mesh with a separate outer --json flag, validates the nested remote receipt against the transport exit status, and reads structured node roster access and self metadata. No new transport or scheduler.
+
+## W-BUNDLE portable distribution contract
+Core owns the shared release inventory based on npm pack --dry-run --json --ignore-scripts and existing private-path checks. The owner package files allowlist is authoritative for explicit packages. Bundle format v1 remains unchanged. Legacy installed hash inspection stays compatible; new distributions refuse known private paths. Public and Mesh withdrawal uses the existing SSSS-backed plugin record, retaining the lock; hosted Store is a separate owner and requires independent verification. The macOS helper source ships; a machine-specific executable does not.
+
+## W05 helper build contract
+capability/mac-helper.mjs stages a source snapshot and compiles with the target's Apple Swift compiler. It verifies a thin Mach-O executable for the Node architecture and emits a local digest receipt alongside the executable. Both generated artifacts are ignored by Git and the portable package. macos.mjs verifies the receipt and fixed executable path before launching association. This is local integrity evidence, not a signed supply-chain attestation or defense against a hostile same-user process.
+
+## W12 native checkpoint adapter
+capability/linux-checkpoint.mjs uses the system busctl client with no interactive authorization and a pinned NetworkManager unique name. GetDeviceByIpIface resolves one object path; CheckpointCreate uses one device, 90 seconds and flags 0. CheckpointRollback must report exactly that device with result 0; then the owner reads connected baseline UUID. It never destroys checkpoints, commits changes, or disables automatic timeout rollback. The standalone connectNetwork recoveryDrill option is an explicit local laboratory-only interface, not a CLI or Mesh operation. Normal connection behavior is unchanged except the secure nmcli helper now requests a bounded wait. Native timeout and loss-of-transport behavior require physical verification.
+
+## Evidence readiness contract
+observation.mjs now verifies required Core module exports and invokes the canonical signing policy reader before constructing the writer. evidence-status reports only typed policy and host compatibility states, never opens Auth key custody or writes ledger records. The existing recordObservation path uses the same validation. Operator Alerts owns the coverage state machine; Automations owns selected cloud execution. Storage and SSSS must provide an independently verified retention contract before any archival or pruning.
+
+## Consumer health contract
+capability/health.mjs projects the native observation into wifi.health.v1 and reprojects remote results, stripping unknown fields. The owner CLI declares health as read-only; Composable CLI discovers it through the manifest, avoiding duplicate workflows or schedulers. The response has no identity, exact RF, credential, or topology fields; freshness is recalculated at consumption. Existing host access and Mesh own authorization; this projection is not a separate access-control mechanism.
+
+## Native provisioning and final owner Home increment
+The owner CLI dispatches helper-status/helper-build to the existing verified native helper module, rejects remote and mutation flags, and returns only readiness and provenance metadata. Home uses read-only commands; the explicit build remains a CLI operation. CLI direct entry uses process.exitCode to permit output flushing.

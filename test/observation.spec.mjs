@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { observationPayload, recordObservation } from "../observation.mjs";
+import { observationPayload, recordObservation, observationReadiness } from "../observation.mjs";
 import { runCli } from "../cli.mjs";
 
 const status = { ok: true, platform: "darwin", observedAt: "2026-12-17T00:00:00Z", power: "on", connected: true, interface: "private-device", ssid: "private-network", bssid: "private-bssid", ipv4: "private-address", router: "private-gateway", rssiDbm: -72, password: "private-secret", host: "private-host" };
@@ -79,4 +79,45 @@ test("real SSSS engine commits and verifies PQ-signed minimized observation chai
   assert.equal(records[1].event_id, second.eventId);
   assert.equal(JSON.stringify(records).includes("private-"), false);
   assert.equal(records[1].payload.layers.association, "blocked");
+});
+
+test("signing readiness distinguishes host, policy and configuration without key reads or writes", async () => {
+  const policy = state => async name => {
+    if (name === "ssss-event-signing") {
+      if (state === "unsupported") throw new Error("private module diagnostic");
+      return { ssssEventSigningPolicy: () => {
+        if (state === "invalid") throw new Error("private policy");
+        return state === "configured" ? { ref: "private-ref", pin: "private-pin" } : null;
+      } };
+    }
+    if (name === "ssss-operation-service") return { appendVfsEvent: () => assert.fail("unexpected write") };
+    if (name === "local-config") return { globalBrainDir: "/private/vault" };
+    assert.fail("unexpected host module");
+  };
+  for (const state of ["unsupported", "missing", "invalid", "configured"]) {
+    const report = await observationReadiness({ load: policy(state) });
+    assert.equal(report.policy, state === "unsupported" ? "unknown" : state);
+    assert.equal(report.writer, state === "unsupported" ? "unsupported" : "available");
+    assert.equal(report.signingVerified, false);
+    assert.equal(report.persistenceVerified, false);
+    assert.doesNotMatch(JSON.stringify(report), /private/);
+    let output = "";
+    assert.equal(await runCli(["evidence-status", "--json"], {
+      observationHostLoader: policy(state), runner: () => assert.fail("unexpected native call"),
+      stdout: { write: value => output += value }, stderr: { write: value => assert.fail(value) }
+    }), 0);
+    assert.deepEqual(JSON.parse(output), report);
+  }
+});
+
+test("evidence status rejects remote and mutation options before host access", async () => {
+  for (const args of [["--node", "fixture"], ["--secret-key", "WIFI_TEST"], ["--interface", "en1"]]) {
+    let stderr = "";
+    const result = await runCli(["evidence-status", ...args, "--json"], {
+      observationHostLoader: () => assert.fail("unexpected host access"),
+      stdout: { write: () => assert.fail("unexpected output") }, stderr: { write: value => stderr += value }
+    });
+    assert.equal(result, 1);
+    assert.equal(JSON.parse(stderr).error.code, "EVIDENCE_STATUS_SCOPE");
+  }
 });

@@ -31,11 +31,41 @@ async function hostCore(name) {
   return import(pathToFileURL(path.join(root, "src", "core", name + ".mjs")).href);
 }
 
+async function signingHost(load = hostCore) {
+  let policy, appendVfsEvent, globalBrainDir;
+  try {
+    ({ ssssEventSigningPolicy: policy } = await load("ssss-event-signing"));
+    ({ appendVfsEvent } = await load("ssss-operation-service"));
+    ({ globalBrainDir } = await load("local-config"));
+    if (typeof policy !== "function" || typeof appendVfsEvent !== "function" ||
+        typeof globalBrainDir !== "string" || !path.isAbsolute(globalBrainDir)) throw new Error();
+  } catch {
+    throw new WifiError("SIGNING_HOST_UNSUPPORTED", "The installed Total Recall host lacks the required signed event contract. Upgrade to a qualified compatible host.");
+  }
+  let configured;
+  try { configured = policy(); }
+  catch { throw new WifiError("SIGNING_POLICY_INVALID", "The host strict SSSS signing policy is invalid."); }
+  if (!configured) throw new WifiError("SIGNING_REQUIRED", "Strict SSSS signing must be configured before persisting Wi-Fi evidence.");
+  return { appendVfsEvent, globalBrainDir };
+}
+
+// Policy readiness does not read a private key, write an event or attest Auth custody.
+export async function observationReadiness({ load = hostCore } = {}) {
+  try {
+    await signingHost(load);
+    return { ok: true, policy: "configured", writer: "available", signingVerified: false,
+      persistenceVerified: false, scope: "read-only-policy" };
+  } catch (err) {
+    return { ok: true, policy: err.code === "SIGNING_REQUIRED" ? "missing" :
+      err.code === "SIGNING_POLICY_INVALID" ? "invalid" : "unknown",
+      writer: err.code === "SIGNING_HOST_UNSUPPORTED" ? "unsupported" : "available",
+      signingVerified: false, persistenceVerified: false, scope: "read-only-policy",
+      finding: { code: err.code, message: err.message } };
+  }
+}
+
 async function resolveWriter() {
-  const { ssssEventSigningPolicy } = await hostCore("ssss-event-signing");
-  if (!ssssEventSigningPolicy()) throw new WifiError("SIGNING_REQUIRED", "Strict SSSS signing must be configured before persisting Wi-Fi evidence.");
-  const { appendVfsEvent } = await hostCore("ssss-operation-service");
-  const { globalBrainDir } = await hostCore("local-config");
+  const { appendVfsEvent, globalBrainDir } = await signingHost();
   const vaultRoot = path.join(globalBrainDir, "config", "wifi", "evidence");
   return (payload) => appendVfsEvent("events/wifi-observation.json", payload, {
     vaultRoot, workspaceId: "wifi", actorRole: "system",

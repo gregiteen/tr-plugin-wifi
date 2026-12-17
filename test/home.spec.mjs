@@ -44,6 +44,17 @@ test("Home browser DOM: structured rendering, freshness, confirmation and serial
   next = { ok: true, coverage: "degraded", total: 2, okCount: 1, nodes: [{ node: "example", state: "transport-error" }] };
   await home.runDetail("fleet", "Fleet");
   assert.match($("#detail-output").textContent, /do not establish an outage/);
+  for (const [selector,command,report,expected] of [
+    ["#btn-health","health",{ok:true,schema:"wifi.health.v1",state:"link-observed",signal:"moderate",freshness:"fresh"},/reachability are untested/],
+    ["#btn-evidence","evidence-status",{ok:true,scope:"read-only-policy",policy:"missing",writer:"available"},/Signing policy: missing/],
+    ["#btn-helper","helper-status",{ok:true,readiness:"verified"},/Association is not verified/],
+  ]) {
+    next = report;
+    $(selector).click();
+    await new Promise(r => setTimeout(r,0));
+    assert.deepEqual(calls.at(-1),[command,"--json"]);
+    assert.match($("#detail-output").textContent,expected);
+  }
   next = { ok: true, eventId: "event-fixture", committedAt: new Date().toISOString() };
   await home.runDetail("observe", "Observe");
   assert.match($("#detail-output").textContent, /Signed observation committed/);

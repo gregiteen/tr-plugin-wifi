@@ -48,3 +48,21 @@ Recovery assessment exposes candidate, denied, authorization-required, unknown o
 
 ## Mesh acceptance refinement
 Remote read operations must preserve remote JSON arguments and correctly distinguish transport status from Wi-Fi receipt status. Fleet must recognize configured access and self from the actual structured Mesh roster.
+
+## W-BUNDLE distribution acceptance
+Every portable release must use the explicit package file inventory, exclude project documentation, credentials, private brain state, tests and undeclared generated binaries, and preserve approved native source. The advertised digest must match received bytes. Withdrawal must disable public/Mesh offers and Store deployment state without unlocking or uninstalling. Hosted catalog availability and exact-hash peer upgrade require separate live proof.
+
+## W05 helper acceptance
+Require explicit local build and independent verification before macOS association. Reject missing, symlinked, writable-by-others, stale or wrong-architecture artifacts before passing credentials. Never use a receipt-provided executable path. Keep generated native artifacts out of portable bundles; live isolated network association remains required.
+
+## W12 rollback drill acceptance
+A local laboratory rollback drill must require an explicit Linux Wi-Fi device, distinct active baseline and uniquely resolved saved target profile. It must create a timed device-only checkpoint before activation, verify target association, request rollback on every subsequent path and independently read back the baseline. Failure, daemon restart, timeout and ambiguous evidence must not grant authority. No global radio-off or deletion is covered; CLI/Home/Mesh exposure remains blocked pending native hardware qualification.
+
+## Evidence readiness acceptance
+Expose a local read-only command distinguishing unsupported signing host, missing or invalid policy and configured policy. Never disclose key references, public pins, paths or credential material. A configured policy is not proof of key custody or persistence; both remain false until actual verified evidence exists. Coverage alert evaluation must remain opt-in; no automatic repair or schedule activation without the owner contracts and verified cloud placement.
+
+## Consumer health acceptance
+Expose privacy-minimized passive Wi-Fi health with schema, observation time, freshness, coarse signal and allowlisted layer states; no network/device identifiers, presence inference, reachability assertion or mutation authorization. Stale and future-dated evidence cannot indicate current link health. Remote callers must use Mesh and revalidate output. Consumer adoption requires independently verified authorized Eddie/VibeBrain execution.
+
+## Native provisioning and final owner Home increment
+Expose read-only health, signing policy and native helper readiness in Home. Provide explicit local-only helper-build, classified as a write, with no automatic compilation or radio mutation. Helper readiness is not hardware association evidence.

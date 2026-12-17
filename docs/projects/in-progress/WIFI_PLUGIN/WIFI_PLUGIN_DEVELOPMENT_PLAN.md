@@ -44,3 +44,21 @@ Recovery readiness implemented and verified in 44/44 regression suite and read-o
 
 ## Release patch 0.1.1
 Patch Mesh JSON dispatch and roster mapping, verify regression fixtures and live remote diagnostic before republishing and upgrading the cloud peer. Retain safe refusal of disruptive remote operations and the remaining native hardware gates.
+
+## W-BUNDLE release sequence
+Keep sharing withdrawn until the Core release candidate is reconciled and qualifies; verify the current explicit portable file inventory and SHA-256 across source, bundle and recipient; the historical 22-file candidate predates the native helper and checkpoint changes. Verify hosted Store availability and any prior catalog artifact separately; do not infer publication from local flags. Use Plugin Manager and Mesh to publish and upgrade after the authorized Core release, then independently verify actual versions and digests. Retain native helper provenance, isolated Linux association/rollback, live signing, consumer and full quality gates. No remote radio mutation while recovery is unverified.
+
+## W05 explicit native provisioning
+Implemented and verified the Mac mini build and provenance checks without radio mutation. Requalify the changed portable inventory and synchronize its scaffold pins within the coordinated Core release. Verify on each supported architecture and perform isolated authorized association before closing W05. Linux hardware checkpoint recovery remains open.
+
+## W12 target-local transaction increment
+Implemented rollback-only drill, with six fixture regressions and full 55/55 tests including actual browser and isolated PQ signing fixtures. Next qualify native busctl/NetworkManager output, physical saved-profile activation and automatic timeout rollback on a dedicated Linux Wi-Fi test device with independent out-of-band recovery. Verify controller process and management-link loss, and validate post-rollback association and reachability. Do not enable disruptive Mesh operations, expose a production drill CLI or mark W12 complete until this evidence exists.
+
+## W-EVENTS/W-ALERTS integration increment
+Added evidence-status, exercised live installed and candidate hosts and passed 57/57 tests. Release the compatible Core first, then verify configured strict signing and a real authorized observation chain. Alert dry-run reports degraded coverage pending a second sample. Cloud Automations is inactive in the observed scope; reconcile cloud daemon/placement with its owner without enabling unrelated automations, and verify actual watch receipts. No retention deletion or new schedule; verify canonical SSSS/Storage retention before closing W-EVENTS or W-ALERTS.
+
+## Consumer health increment
+Implemented and verified callable owner health operation and four privacy/freshness/transport fixtures. Full suite 61/61; configured quality gates 2/2. Next adopt the manifest operation in Eddie and VibeBrain owner projects, with authorized routing, stale-data handling and browser/voice acceptance. Verify installed peer versions and live remote health after coordinated release. Do not infer reachability or household occupancy.
+
+## Native provisioning and final owner Home increment
+Owner readiness and Home controls are implemented and verified. Consolidate reviewed code on master, requalify exact revision, and coordinate scaffold refresh with Core owner. Keep remote disruptive changes disabled and do not treat fixture results as live Linux association, production signing or independent recovery proof.

@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { connectNetwork, forgetNetwork } from "../capability/index.mjs";
 
 const first = "11111111-1111-1111-1111-111111111111";
@@ -80,7 +83,9 @@ test("Linux reports unverified deletion and rejects multiline credentials", asyn
   assert.deepEqual(writes, []);
 });
 
-test("macOS secure helper absence fails closed without legacy command fallback", async () => {
+test("macOS secure helper absence fails closed without legacy command fallback", async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "wifi-helper-missing-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   let calls = 0;
   const runner = async (cmd, args) => {
     calls++;
@@ -89,7 +94,7 @@ test("macOS secure helper absence fails closed without legacy command fallback",
     assert.deepEqual(args, ["en1"]);
     throw Object.assign(new Error(secret), { code: "ENOENT" });
   };
-  await assert.rejects(() => connectNetwork("Lab:Network", secret, { platform: "darwin", runner }),
+  await assert.rejects(() => connectNetwork("Lab:Network", secret, { platform: "darwin", runner, nativeHelper: { root } }),
     err => err.code === "NATIVE_HELPER_MISSING" && !err.message.includes(secret));
-  assert.equal(calls, 2);
+  assert.equal(calls, 1);
 });

@@ -31,6 +31,7 @@ import {
 
 export { diagnoseStatus } from "./diagnose.mjs";
 export { assessRecovery } from "./recovery.mjs";
+export { projectHealth, sanitizeHealth } from "./health.mjs";
 
 function resolvePlatform(options) {
   const platform = options?.platform || process.platform;
@@ -65,6 +66,9 @@ export async function setPower(state, options = {}) {
 
 export async function connectNetwork(ssid, passphrase, options = {}) {
   const platform = resolvePlatform(options);
+  if (options.recoveryDrill === true && platform !== "linux") {
+    throw new WifiError("RECOVERY_UNSUPPORTED", "Rollback drills are not supported on this platform.");
+  }
   return platform === "darwin"
     ? connectMacNetwork(ssid, passphrase, options)
     : connectLinuxNetwork(ssid, passphrase, options);

@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { runLinuxRollbackDrill } from "./linux-checkpoint.mjs";
 import {
   WifiError,
   defaultRunner,
@@ -93,9 +94,9 @@ async function runNmcli(args, runner, options = {}) {
   }
 }
 
-async function resolveLinuxInterface(requested, runner) {
+async function resolveLinuxInterface(requested, runner, options = {}) {
   const validated = validateInterfaceName(requested);
-  const res = await runNmcli(["-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device", "status"], runner);
+  const res = await runNmcli(["-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device", "status"], runner, options);
   const devices = parseNmcliDeviceStatus(res.stdout);
   if (validated) {
     const device = devices.find((d) => d.device === validated && d.type === "wifi");
@@ -271,8 +272,8 @@ export async function setLinuxPower(state, options = {}) {
 const UUID_RE = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const activateHelper = fileURLToPath(new URL("./nmcli-activate.py", import.meta.url));
 
-async function wifiProfiles(runner) {
-  const res = await runNmcli(["-t", "-f", "UUID,TYPE,DEVICE", "connection", "show"], runner);
+async function wifiProfiles(runner, options = {}) {
+  const res = await runNmcli(["-t", "-f", "UUID,TYPE,DEVICE", "connection", "show"], runner, options);
   return String(res.stdout).split(/\r?\n/).filter(Boolean).map(line => {
     const [uuid, type, device] = splitNmcliTerseLine(line);
     return { uuid, type, device: device && device !== "--" ? device : null };
@@ -298,6 +299,9 @@ async function resolveWifiProfile(ssid, iface, runner) {
 }
 
 export async function connectLinuxNetwork(ssid, passphrase, options = {}) {
+  if (options.recoveryDrill === true && !validateInterfaceName(options.interface)) {
+    throw new WifiError("RECOVERY_SCOPE_INVALID", "Rollback drills require an explicit Wi-Fi interface.");
+  }
   const safeSsid = validateSsid(ssid);
   const runner = options.runner || defaultRunner;
   const iface = await resolveLinuxInterface(options.interface, runner);
@@ -308,18 +312,31 @@ export async function connectLinuxNetwork(ssid, passphrase, options = {}) {
   if (!passphrase && profile.keyMgmt && profile.keyMgmt !== "--") {
     throw new WifiError("CREDENTIAL_REQUIRED", "A saved secured profile requires an Auth or stdin credential for unattended activation.");
   }
-  try {
+  const activate = async () => {
+    // A drill has a short activation window; NetworkManager retains its own longer timeout.
+    const timeoutMs = options.recoveryDrill === true ? 25000 : options.timeoutMs ?? 25000;
     if (passphrase) {
       // Python creates a real anonymous OS pipe for nmcli's documented passwd-file reader.
       // Node child pipes can be sockets on Linux and are not reliably reopenable as /dev/stdin.
       await runner("python3", [activateHelper, profile.uuid, iface.device], {
-        input: passphrase, timeoutMs: options.timeoutMs ?? 25000,
+        input: passphrase, timeoutMs,
       });
     } else {
-      await runNmcli(["connection", "up", "uuid", profile.uuid, "ifname", iface.device], runner,
-        { timeoutMs: options.timeoutMs ?? 25000 });
+      await runNmcli([...(options.recoveryDrill === true ? ["--wait", "20"] : []),
+        "connection", "up", "uuid", profile.uuid, "ifname", iface.device], runner, { timeoutMs });
     }
-  } catch {
+  };
+  if (options.recoveryDrill === true) {
+    return runLinuxRollbackDrill({
+      interface: iface.device, runner, expectedProfile: profile.uuid, activate,
+      observeProfile: async () => {
+        const active = (await wifiProfiles(runner, { timeoutMs: 3000 })).filter(p => p.device === iface.device);
+        const observed = await resolveLinuxInterface(iface.device, runner, { timeoutMs: 3000 });
+        return observed.state === "connected" && active.length === 1 ? active[0].uuid : null;
+      }
+    });
+  }
+  try { await activate(); } catch {
     throw new WifiError("CONNECT_FAILED", "NetworkManager activation failed or the secure helper is unavailable; no credential output is exposed.");
   }
   const active = (await wifiProfiles(runner)).find(p => p.uuid === profile.uuid && p.device === iface.device);

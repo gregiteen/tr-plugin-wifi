@@ -16,7 +16,7 @@ def main():
         return 2
     try:
         result = subprocess.run(
-            ["nmcli", "connection", "up", "uuid", uuid, "ifname", interface,
+            ["nmcli", "--wait", "15", "connection", "up", "uuid", uuid, "ifname", interface,
              "passwd-file", "/dev/stdin"],
             input=b"802-11-wireless-security.psk:" + secret + b"\n",
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20,
