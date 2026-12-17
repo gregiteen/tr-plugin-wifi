@@ -89,3 +89,7 @@ Use existing owner CLI --node/--interface flags with no separate transport. Flee
 
 ## Diagnostic receipt integrity
 Apply a shared diagnosis receipt validator at the CLI boundary; DNS/internet/Mesh remain untested. Retain the existing pure diagnosis projection for signed historical observations.
+
+
+## Remote health panel acceptance (2026-12-17)
+A standalone custom element opts into Remote's existing scoped host. It calls only health without target arguments, validates allowlisted fresh state and clears on scope changes. No new API, authentication or transport.

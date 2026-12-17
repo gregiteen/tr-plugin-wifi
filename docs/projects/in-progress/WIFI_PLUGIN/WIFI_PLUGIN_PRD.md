@@ -84,3 +84,7 @@ Home shall accept a selected node and optional interface for read-only inspectio
 
 ## Diagnostic receipt integrity
 Diagnosis must validate timestamp, platform, exact requested interface and passive layer states on both local and remote reads. Reject stale or malformed receipts without claiming connectivity.
+
+
+## Remote health panel acceptance (2026-12-17)
+Provide a separate read-only Remote health panel, with no device override or write controls, and discard stale evidence and responses from former scopes.

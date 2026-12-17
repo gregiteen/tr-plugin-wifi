@@ -80,3 +80,7 @@ Implement scoped Home read operations and deterministic browser/DOM tests; retai
 
 ## Diagnostic receipt integrity
 Add deterministic rejection fixtures for stale, future-dated, mismatched and invented reachability receipts. Requalify source and version a changed portable package separately.
+
+
+## Remote health panel acceptance (2026-12-17)
+Add owner panel and manifest opt-in, scoped UI tests including denied and stale results, qualify next version and verify Remote discovery and actual installed owner.

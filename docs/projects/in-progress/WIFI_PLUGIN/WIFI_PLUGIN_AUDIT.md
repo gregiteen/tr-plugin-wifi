@@ -114,3 +114,7 @@ Home currently only inspects the execution host and cannot select a Mesh node/in
 
 ## Diagnostic receipt integrity
 Remote diagnose accepted successful but stale, future-dated, malformed or mismatched interface receipts. Require fresh passive typed evidence before presenting diagnosis as current.
+
+
+## Remote health panel acceptance (2026-12-17)
+Remote serves only host-required elements; existing management Home is not eligible and includes local mutation controls.
