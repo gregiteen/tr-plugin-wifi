@@ -1,0 +1,86 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import path from "node:path";
+import fs from "node:fs/promises";
+
+test("Home browser DOM: structured rendering, freshness, confirmation and serialized commands", { skip: !process.env.TR_WIFI_CORE_ROOT }, async t => {
+  const require = createRequire(path.join(process.env.TR_WIFI_CORE_ROOT, "package.json"));
+  const { JSDOM } = require("jsdom");
+  const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only" });
+  t.after(() => dom.window.close());
+  dom.window.eval(await fs.readFile(new URL("../ui/home.js", import.meta.url), "utf8"));
+  const home = dom.window.document.createElement("tr-wifi-home");
+  const status = () => ({ ok: true, platform: "darwin", interface: "en1", power: "on", connected: true, observedAt: new Date().toISOString() });
+  let reading = status(), calls = [], next = null;
+  home.host = { run: async (command,args) => {
+    calls.push([command,...args]);
+    if (command === "status") return reading;
+    if (command === "power") return { ok: true, verification: "radio-readback", power: "off" };
+    if (next) return next;
+    return { ok: true, networks: [{ ssid: "<img src=x onerror=alert(1)>", channel: 6, signalPercent: 0, security: "WPA2" }] };
+  }};
+  dom.window.document.body.append(home);
+  await new Promise(r => setTimeout(r, 0));
+  const $ = selector => home.shadowRoot.querySelector(selector);
+  assert.equal($("#state").textContent, "Connected");
+  await home.runDetail("scan", "Scan");
+  assert.equal($("#detail-output").querySelectorAll("table").length, 1);
+  assert.equal($("#detail-output").querySelector("img"), null);
+  assert.match($("#detail-output").textContent, /0%/);
+  await home.togglePower();
+  assert.equal(calls.filter(c => c[0] === "power").length, 0);
+  await home.readStatus(); // invalidates previous approval
+  await home.togglePower();
+  assert.equal(calls.filter(c => c[0] === "power").length, 0);
+  await home.togglePower();
+  assert.deepEqual(calls.filter(c => c[0] === "power")[0], ["power","--state","off","--interface","en1","--json"]);
+  reading = { ...status(), observedAt: "2000-01-01T00:00:00Z" };
+  await home.readStatus();
+  assert.match($("#state").textContent, /Stale/);
+  assert.equal($("#toggle-power").disabled, true);
+  reading = status();
+  await home.readStatus();
+  next = { ok: true, coverage: "degraded", total: 2, okCount: 1, nodes: [{ node: "example", state: "transport-error" }] };
+  await home.runDetail("fleet", "Fleet");
+  assert.match($("#detail-output").textContent, /do not establish an outage/);
+  next = { ok: true, eventId: "event-fixture", committedAt: new Date().toISOString() };
+  await home.runDetail("observe", "Observe");
+  assert.match($("#detail-output").textContent, /Signed observation committed/);
+  next = { missing: true };
+  await home.runDetail("scan", "Scan");
+  assert.match($("#detail-output").textContent, /failed/);
+  assert.equal(home.busy, false);
+  home.remove();
+  assert.equal(home.timer, null);
+});
+
+test("isolated Chromium Home click acceptance at phone width", { skip: !process.env.TR_WIFI_CORE_ROOT || !process.env.TR_WIFI_BROWSER }, async t => {
+  const require = createRequire(path.join(process.env.TR_WIFI_CORE_ROOT, "package.json"));
+  const { chromium } = require("playwright");
+  const browser = await chromium.launch({ executablePath: process.env.TR_WIFI_BROWSER, headless: true });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.setContent("<!doctype html><body></body>");
+  await page.addScriptTag({ content: await fs.readFile(new URL("../ui/home.js", import.meta.url), "utf8") });
+  await page.evaluate(() => {
+    window.fixtureCalls = [];
+    const home = document.createElement("tr-wifi-home");
+    home.host = { run: async (command,args) => {
+      window.fixtureCalls.push([command,...args]);
+      if (command === "status") return { ok: true, platform: "linux", interface: "wlan0", power: "on", connected: null, observedAt: new Date().toISOString() };
+      if (command === "power") return { ok: true, verification: "radio-readback", power: "off" };
+      return { ok: true, networks: [{ ssid: "Fixture", signalPercent: 0, channel: 1 }] };
+    }};
+    document.body.append(home);
+  });
+  await page.getByText("Link Unknown", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Scan Nearby Networks" }).click();
+  await page.getByRole("cell", { name: "Fixture" }).waitFor();
+  await page.getByRole("button", { name: "Turn Off All Wi-Fi Radios" }).click();
+  assert.equal(await page.evaluate(() => window.fixtureCalls.filter(c => c[0] === "power").length), 0);
+  await page.getByRole("button", { name: "Confirm: turn off All Wi-Fi Radios" }).click();
+  await page.getByText("Verified radio power: off.").waitFor();
+  assert.deepEqual(await page.evaluate(() => window.fixtureCalls.find(c => c[0] === "power")), ["power","--state","off","--json"]);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+});

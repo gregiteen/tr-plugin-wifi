@@ -29,6 +29,9 @@ import {
   setLinuxPower,
 } from "./linux.mjs";
 
+export { diagnoseStatus } from "./diagnose.mjs";
+export { assessRecovery } from "./recovery.mjs";
+
 function resolvePlatform(options) {
   const platform = options?.platform || process.platform;
   if (platform === "darwin" || platform === "linux") {

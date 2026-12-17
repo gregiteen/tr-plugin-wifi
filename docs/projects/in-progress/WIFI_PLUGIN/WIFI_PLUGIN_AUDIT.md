@@ -1,0 +1,77 @@
+# WIFI_PLUGIN — Audit
+> **Project Prefix**: WIFI_PLUGIN
+> **Kanban State**: In Progress
+> **Date**: 2026-12-16
+> **Audit Status**: Complete
+> **Audited commit**: 13e700dd5cb9a4b78946c894f8739ec304092958 + disclosed working-tree changes; source and lifecycle audit, not release certification.
+
+## Process and scope
+Preflight 48374dd7e705e50c passed; Project Manager returned one repository and zero projects; MetaHarness disabled. Reviewed manifest, README, DESIGN, CLI, macOS/Linux adapters, validation, CLI tests and Home UI. Initial safety changes preceded creation of this audit because no tracker existed; record this deviation rather than invent a pre-change test baseline.
+
+## Findings
+| ID | Severity | Finding / evidence | Disposition |
+|---|---|---|---|
+| W01 | P0 | cli.mjs remote dispatch lacked operator confirmation | Added explicit --confirm-remote for disconnecting operations; fixture tested |
+| W02 | P1 | Adapter interface resolution accepted non-Wi-Fi or nonexistent interfaces | Reject invalid targets; fixture tested |
+| W03 | P1 | Remote ok:false could exit 0; remote connect ignored stdin | Fail nonzero; require target Auth key; fixture tested |
+| W04 | P1 | Home radio off single click; stale reading allowed writes | Two-step confirmation and disable stale controls; browser verification outstanding |
+| W05 | P0 | OS connect adapters put plaintext passphrase in subprocess argv despite skill claim | Replace with native secret-safe adapter, validate no argv/log disclosure; not repaired |
+| W06 | P1 | Linux forget deletes by profile name, not verified Wi-Fi UUID/SSID | Resolve Wi-Fi profile explicitly and refuse ambiguity |
+| W07 | P1 | Linux status may confuse connection profile name with SSID | Distinguish actual SSID from profile; return unknown when absent |
+| W08 | P1 | macOS malformed profiler output becomes empty scan and failed summary becomes disconnected | Explicit unknown/error states, no fabricated absence |
+| W09 | P1 | No registered project docs/brain visible; dependencies and configured quality gates not established | Finish lifecycle audit and initialize via Total Recall |
+| W10 | P2 | Home detail actions render raw JSON, config interface not established as applied | Structured accessible dashboard, node selector and policy controls |
+| W11 | P2 | Fleet uses unbounded concurrent calls and conflates adapter failures with unreachable nodes | Bounded concurrency and differentiated error states |
+| W12 | P1 | Linux radio power globally scoped; no post-write state verification or remote rollback | Scope clearly, verify action and design independent recovery |
+
+## Architecture direction
+Wi-Fi owns host radio, association and RF observations. Mesh owns transport and topology; Auth owns credentials; System Monitor owns resource telemetry; SSSS owns event contracts; VFS owns durable artifacts. Eddie and VibeBrain Remote consume permissioned health observations, not raw BSSID histories or network secrets. No presence inference from passive network observations without explicit consent.
+
+## Verification and remaining work
+Post-change local fixture suite: npm test, 16 passed, 0 failed, including four new regression tests. No live radio mutation, Linux hardware test, UI browser test, release, deployment or full quality gate verified. Original baseline was not executed before edits. Complete audit with repository identity, dependency and manifest checks, safe read-only live status, OS-specific credential research, and existing owner skill conventions before marking complete and deriving remaining four project documents.
+
+## Bundled lifecycle evidence — second pass
+Plugin Manager list/info confirms global live checkout, valid manifest, v0.1.0, not shared. audit-lifecycle returned five failed checks: missing package declarations (@gregiteen/ssss-cli 0.17.0 and total-recall-brain 3.52.27), missing project brain/SSSS, incomplete prefix-named docs, no origin, dirty worktree. Code Quality plugin-check passed; gate-status said no project brain/gates. Live read-only Mac status succeeded (WPA3, 802.11ax, channel 52, RSSI -66 dBm, noise -92 dBm, 432 Mbps PHY rate, redacted SSID); no private identifiers retained here. OpenWiki all-vault search located Mesh and fleet quality documentation. Reviewed installed CLI help for Mesh, Auth, System Monitor, SSSS, Automations, Decision, Composable CLI and Code Quality. No claim of working integrations beyond existing Mesh/Auth paths. VFS is a proposed platform surface, not a confirmed standalone plugin from inventory. System Monitor owns default-interface traffic and host capacity; Wi-Fi must not equate PHY rate with throughput. Automations owns scheduled collection; no jobs created; cloud-only placement. Decision is optional for explanations, never required for deterministic safety or authorization. Security and Signing are installed; review specific APIs before using. Media Player and VibeBrain Remote are consumers, not transport owners.
+
+## Native adapter research
+Apple CoreWLAN https://developer.apple.com/documentation/corewlan/cwinterface/associate%28to%3Apassword%3A%29 supports association via native method with password in memory, possibly requiring administrator permission. A signed helper reading credentials over stdin is preferred; no permission prompt or live connection test authorized in this pass. NetworkManager https://networkmanager.dev/docs/api/latest/nmcli.html and https://www.networkmanager.dev/docs/api/latest/nmcli-examples.html document --ask and connection up passwd-file, plus device checkpoint; verify unattended stdin, permissions, security type and rollback behavior on Linux before release. Never use process argv for secrets. Do not assume --ask supports headless execution without testing.
+
+## Scope boundaries and release blockers
+Source audit complete for available files and lifecycle inventory; no pre-change baseline, hardware Linux, native association, browser or release proof. Remote creation/push/deploy require approval and private repository identity; no origin configured. Project brain init started; verify actual completion. No new services, database, scheduler, model or credentials needed. Public telemetry is opt-in and scoped. No active traffic probes to arbitrary hosts, router changes or connection mutations without policy. Remaining findings tracked in subsequent documents. Audit completion describes findings, not their remediation.
+
+## Remediation evidence — second pass completion
+Project brain initialized using total-recall init --project --yes. Lifecycle audit confirmed package (shared peer declarations), brainAndSsss, projectDocs, skills and homeUi all pass; origin and dirty checkout remain. Linux SSID is now distinct from profile (W07); malformed profiler JSON, missing interface and missing nearby array fail explicitly (partial W08). 19/19 fixture tests pass. Full configured Code Quality run 8702dd39-2e47-4f7e-8cfe-c83a446a9215 exited 0, both gates passed, cleanSource:false. Credential-safe native association, profile-safe forget, macOS link-state unknown, browser and release verification remain open. No real network mutation or remote publication occurred.
+
+## CLI extension scope
+Plugin Manager library confirms existing wifi namespace and seven operational subcommands. SSSS project status reports engine 0.17.0, spec 0.9 and healthy skill/scaffold. Extend existing manifest/handler instead of creating duplicate repository or CLI. Passive diagnostic command is missing (W-DIAG); avoid active network probes or mutation in this increment.
+
+## CLI verification
+Plugin Manager refresh succeeded, library now declares diagnose [read], global live link valid. Live `total-recall wifi diagnose --json` exited 0: association/address observed, gateway reported, DNS/internet/mesh untested, 25 dB SNR; no raw SSID/IP retained. Full quality receipt 1528739d-d2a4-41ef-8d1e-774e3a3b07df: both configured gates passed, no findings, working tree not clean. SSSS engine 0.17.0/spec 0.9, installed skill and managed scaffold both healthy. Global skill audit 66/67 compliant (unrelated pi missing); Wi-Fi skill passes lifecycle audit. New CLI is an in-place extension of existing manifest, not a newly scaffolded duplicate. Active probes, event persistence, native credential safety, browser and distribution remain pending.
+
+## W05/W06 secure adapter increment
+W05/W06 implementation review: upstream NetworkManager nmcli manual (https://networkmanager.dev/docs/api/latest/nmcli.html) documents UUID activation/deletion and passwd-file with setting.property:value format; use stdin pipe as the password-file source, requiring real Linux verification. Apple documents CWInterface.associate(to:password:) and directed scanning through CoreWLAN (https://developer.apple.com/documentation/corewlan/cwinterface/associate%28to%3Apassword%3A%29); OS administrator/location requirements may block association. No OS permission prompts or live mutations in this pass.
+
+## W05/W06 implementation evidence
+Replaced both plaintext argv paths: CoreWLAN Swift helper accepts stdin JSON, restricts exact SSID and compatible security, emits only verified association or failure; Linux Python helper forwards credential to NetworkManager passwd-file via anonymous pipe, no temp file or argv secret. macOS compiler build exited 0 with installed CommandLineTools. Linux matches actual SSID, Wi-Fi UUID and interface binding, rejects active/ambiguous forget, verifies active UUID and deletion absence; tests include failure-output secret suppression and missing helper. `npm test`: 29/29, full Code Quality run b61bdfda-78fb-43d2-80d4-c8602955a5e3 exit 0, 2/2 gates, dirty source. No actual radio or profile mutation. W05/W06 source changes are fixture-verified, but real Linux NM pipe, macOS association/permissions, native packaging and new profile provisioning still need hardware/release evidence. No signing or rollback claims. Python helper has fixed internal 20s deadline; tune timeout propagation and independent recovery in W12. No duplicate plugin or dependency install.
+
+## W12 radio verification and scope
+W12: radio mutations previously returned requested state without OS readback; Linux accepted interface-specific requests for a host-wide NetworkManager operation. Both fixed at adapter source; 31/31 fixtures passed. Home now requires verified radio receipt and labels Linux all-radio scope; native hardware and browser tests pending.
+
+## W11 fleet coverage and W12 remote safety
+W11/W12: unbounded Promise.all, indiscriminate unreachable labels, remote error envelopes lost on nonzero exit, and missing --node value falling back to local execution were corrected. No verified independent recovery mechanism exists; disruptive remote operations are now blocked rather than treated as safe after confirmation. 34/34 tests passed, including ten-node concurrency/error fixture and no-mutation rejection tests.
+
+## W-EVENTS signed evidence increment
+W-EVENTS source inspection: Core ssss-operation-service.appendVfsEvent routes through processOperationAsync and Auth-backed ssss-event-signing; native plugin-state-store rejects required PQ signing and the agreement Signing plugin is not a telemetry signer. Use canonical event service, no unsigned fallback. No live event persistence yet.
+
+Implemented explicit wifi observe --json via the canonical Core event service, strict signing policy, fixed owner workspace/subject and allowlisted passive payload. 38/38 tests pass with TR_WIFI_CORE_ROOT targeting actual Core; real host rejects an unconfigured signer, success-receipt behavior is fixture-tested, no live signed event was written.
+
+## Signed chain acceptance and optional coverage alerts
+Actual SSSS engine verified two ML-DSA-87 signatures and replayed both minimized Wi-Fi observations from an isolated temporary event store. Uses ephemeral test key and injected engine writer, not live Auth credentials. Full Wi-Fi suite 39/39. Operator Alerts optional wifi domain uses fleet coverage and existing state machine; owner watch suite 14/14.
+
+## Home and retention review
+Home still rendered scan/profile/fleet replies as raw JSON; stale last-good readings could appear healthy, confirmations survived refresh, and arbitrary parsed objects were accepted. Storage owner CLI exposes placement/backup drills, not chain-preserving event pruning. SSSS rotates archival segments and replays all records; do not remove segments manually.
+
+Home structured displays, stale-state handling and serialized controls implemented. 40/40 suite including DOM passed (PID 30736); actual isolated Chromium click acceptance at 390px viewport and DOM suite 2/2 passed (PID 32382 exit 0). Browser used mocked host, not live hardware.
+
+## W12 recovery readiness
+W12 inspected actual Mesh CLI and NetworkManager official checkpoint API (https://networkmanager.dev/docs/api/latest/nmcli and https://networkmanager.dev/docs/libnm/latest/NMClient.html). Per-device checkpoint rollback timeout is supported, but not proof of host-wide radio recovery. Added read-only recovery assessment. 44/44 tests including actual headless Chrome and real SSSS fixture passed PID 50770. Live Mac recovery CLI PID 50991 exit 0 reported no verified independent provider; no mutation.

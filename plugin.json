@@ -46,7 +46,8 @@
       "Scan nearby Wi-Fi networks and inspect channels",
       "List saved preferred Wi-Fi profiles",
       "Toggle Wi-Fi radio power, join a network, or forget a saved profile",
-      "Inspect Wi-Fi state across reachable mesh nodes"
+      "Inspect Wi-Fi state across reachable mesh nodes",
+      "Diagnose wireless connectivity from passive observations without changing radio state"
     ],
     "owned_commands": [
       {
@@ -96,7 +97,9 @@
       "parseMacPreferredNetworks",
       "parseNmcliDeviceStatus",
       "parseNmcliWifiList",
-      "parseNmcliConnections"
+      "parseNmcliConnections",
+      "diagnoseStatus",
+      "assessRecovery"
     ]
   },
   "cli": {
@@ -128,6 +131,53 @@
             "label": "JSON output",
             "type": "boolean"
           }
+        ]
+      },
+      {
+        "name": "diagnose",
+        "description": "Assess radio, association, address and gateway evidence without active probes; return typed findings",
+        "effect": "read",
+        "output": "json",
+        "args": [
+          {
+            "name": "interface",
+            "flag": "--interface",
+            "label": "Wi-Fi interface name",
+            "type": "string"
+          },
+          {
+            "name": "node",
+            "flag": "--node",
+            "label": "Mesh node name",
+            "type": "string"
+          },
+          {
+            "name": "json",
+            "flag": "--json",
+            "label": "JSON output",
+            "type": "boolean"
+          }
+        ]
+      },
+      {
+        "name": "recovery",
+        "description": "Read-only assessment of native checkpoint prerequisites; never authorizes disruptive remote changes",
+        "effect": "read",
+        "output": "json",
+        "args": [
+          { "name": "interface", "flag": "--interface", "label": "Wi-Fi interface name", "type": "string" },
+          { "name": "node", "flag": "--node", "label": "Mesh node name", "type": "string" },
+          { "name": "json", "flag": "--json", "label": "JSON output", "type": "boolean" }
+        ]
+      },
+      {
+        "name": "observe",
+        "description": "Explicitly persist a privacy-minimized local Wi-Fi observation via strict SSSS event signing",
+        "effect": "write",
+        "output": "json",
+        "args": [
+          { "name": "interface", "flag": "--interface", "label": "Wi-Fi interface name", "type": "string" },
+          { "name": "json", "flag": "--json", "label": "JSON output", "type": "boolean" }
         ]
       },
       {
@@ -234,6 +284,12 @@
             "type": "string"
           },
           {
+            "name": "confirmRemote",
+            "flag": "--confirm-remote",
+            "label": "Operator confirmation (independent recovery still required)",
+            "type": "boolean"
+          },
+          {
             "name": "json",
             "flag": "--json",
             "label": "JSON output",
@@ -280,6 +336,12 @@
             "type": "string"
           },
           {
+            "name": "confirmRemote",
+            "flag": "--confirm-remote",
+            "label": "Operator confirmation (independent recovery still required)",
+            "type": "boolean"
+          },
+          {
             "name": "json",
             "flag": "--json",
             "label": "JSON output",
@@ -311,6 +373,12 @@
             "flag": "--node",
             "label": "Mesh node name",
             "type": "string"
+          },
+          {
+            "name": "confirmRemote",
+            "flag": "--confirm-remote",
+            "label": "Operator confirmation (independent recovery still required)",
+            "type": "boolean"
           },
           {
             "name": "json",

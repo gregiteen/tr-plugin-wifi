@@ -1,7 +1,7 @@
+import { fileURLToPath } from "node:url";
 import {
   WifiError,
   defaultRunner,
-  redactSecret,
   validateInterfaceName,
   validateSsid,
 } from "./validate.mjs";
@@ -34,7 +34,7 @@ export function parseMacIpconfigSummary(output) {
   };
 
   const linkStatusRaw = getSimple("LinkStatusActive");
-  const connected = linkStatusRaw ? linkStatusRaw.toUpperCase() === "TRUE" : false;
+  const connected = linkStatusRaw?.toUpperCase() === "TRUE" ? true : linkStatusRaw?.toUpperCase() === "FALSE" ? false : null;
   const rawSsid = getSimple("SSID");
   const rawBssid = getSimple("BSSID");
   const security = getSimple("Security");
@@ -103,15 +103,17 @@ export function parseMacAirPortData(jsonText, ifaceName) {
   try {
     parsed = typeof jsonText === "string" ? JSON.parse(jsonText) : jsonText;
   } catch {
-    return { current: null, nearby: [] };
+    throw new WifiError("PROFILER_INVALID_OUTPUT", "macOS Wi-Fi profiler returned invalid JSON.");
   }
 
   const root = parsed?.SPAirPortDataType?.[0];
-  const interfaces = root?.spairport_airport_interfaces ?? [];
-  const target =
-    interfaces.find((item) => item._name === ifaceName) || interfaces[0] || null;
+  const interfaces = root?.spairport_airport_interfaces;
+  if (!Array.isArray(interfaces)) {
+    throw new WifiError("PROFILER_INVALID_OUTPUT", "macOS Wi-Fi profiler did not report an interface list.");
+  }
+  const target = ifaceName ? interfaces.find((item) => item._name === ifaceName) : interfaces[0];
   if (!target) {
-    return { current: null, nearby: [] };
+    throw new WifiError("PROFILER_INTERFACE_MISSING", "macOS Wi-Fi profiler did not report the requested interface.");
   }
 
   const cur = target.spairport_current_network_information || null;
@@ -137,8 +139,9 @@ export function parseMacAirPortData(jsonText, ifaceName) {
     };
   }
 
-  const rawNearby = target.spairport_airport_other_local_wireless_networks ?? [];
-  const nearby = rawNearby.map((net) => {
+  const rawNearby = target.spairport_airport_other_local_wireless_networks;
+  const scanAvailable = Array.isArray(rawNearby);
+  const nearby = (scanAvailable ? rawNearby : []).map((net) => {
     const channelInfo = parseChannelInfo(net.spairport_network_channel);
     const rawName = net._name || null;
     const redacted = !rawName || rawName === REDACTED_MARKER;
@@ -157,7 +160,7 @@ export function parseMacAirPortData(jsonText, ifaceName) {
     };
   });
 
-  return { current, nearby };
+  return { current, nearby, scanAvailable };
 }
 
 export function parseMacPreferredNetworks(output) {
@@ -178,8 +181,9 @@ async function resolveMacWifiPort(requestedInterface, runner) {
   const ports = parseMacHardwarePorts(stdout);
 
   if (validated) {
-    const found = ports.find((p) => p.device === validated);
-    return found || { hardwarePort: "Wi-Fi", device: validated, macAddress: null };
+    const found = ports.find((p) => p.device === validated && /wi-fi|airport/i.test(p.hardwarePort));
+    if (!found) throw new WifiError("NO_WIFI_INTERFACE", `No Wi-Fi interface named "${validated}".`);
+    return found;
   }
 
   const wifiPort = ports.find((p) => /wi-fi|airport/i.test(p.hardwarePort));
@@ -199,7 +203,7 @@ export async function getMacStatus(options = {}) {
   const power = powerMatch ? powerMatch[1].toLowerCase() : "unknown";
 
   let summary = {
-    connected: false,
+    connected: null,
     ssid: null,
     ssidRedacted: false,
     bssid: null,
@@ -240,7 +244,7 @@ export async function getMacStatus(options = {}) {
     hardwarePort: port.hardwarePort,
     macAddress: port.macAddress,
     power,
-    connected: summary.connected,
+    connected: power === "off" ? false : summary.connected,
     ssid,
     ssidRedacted,
     bssid: summary.bssid,
@@ -271,7 +275,10 @@ export async function scanMacNetworks(options = {}) {
   const profRes = await runner("system_profiler", ["SPAirPortDataType", "-json"], {
     timeoutMs: options.timeoutMs ?? 25000,
   });
-  const { nearby } = parseMacAirPortData(profRes.stdout, port.device);
+  const { nearby, scanAvailable } = parseMacAirPortData(profRes.stdout, port.device);
+  if (!scanAvailable) {
+    throw new WifiError("SCAN_UNAVAILABLE", "macOS Wi-Fi profiler did not provide nearby network observations.");
+  }
   const redactedCount = nearby.filter((n) => n.redacted).length;
 
   return {
@@ -314,11 +321,18 @@ export async function setMacPower(state, options = {}) {
   const runner = options.runner || defaultRunner;
   const port = await resolveMacWifiPort(options.interface, runner);
   await runner("networksetup", ["-setairportpower", port.device, state]);
+  const result = await runner("networksetup", ["-getairportpower", port.device]);
+  const observed = String(result.stdout).match(/:\s*(On|Off)\s*$/i)?.[1]?.toLowerCase() ?? "unknown";
+  if (observed !== state) {
+    throw new WifiError("POWER_UNVERIFIED", "macOS Wi-Fi radio change was requested but the target state was not verified.");
+  }
   return {
     ok: true,
     platform: "darwin",
     interface: port.device,
-    power: state,
+    scope: "interface",
+    verification: "radio-readback",
+    power: observed,
     observedAt: new Date().toISOString(),
   };
 }
@@ -327,24 +341,19 @@ export async function connectMacNetwork(ssid, passphrase, options = {}) {
   const safeSsid = validateSsid(ssid);
   const runner = options.runner || defaultRunner;
   const port = await resolveMacWifiPort(options.interface, runner);
-  const args = ["-setairportnetwork", port.device, safeSsid];
-  if (passphrase) {
-    args.push(passphrase);
-  }
+  const helper = fileURLToPath(new URL("./wifi-associate", import.meta.url));
   try {
-    const res = await runner("networksetup", args, {
+    const res = await runner(helper, [port.device], {
+      input: JSON.stringify({ ssid: safeSsid, passphrase: passphrase || null }),
       timeoutMs: options.timeoutMs ?? 25000,
     });
-    if (/could not find network|failed to join/i.test(res.stdout + res.stderr)) {
-      throw new WifiError(
-        "CONNECT_FAILED",
-        redactSecret((res.stdout || res.stderr).trim(), passphrase)
-      );
+    if (res.stdout.trim() !== "ASSOCIATED") {
+      throw new WifiError("CONNECT_UNVERIFIED", "The native helper did not verify association with the requested network.");
     }
   } catch (err) {
     if (err instanceof WifiError) throw err;
-    const raw = err.stderr || err.stdout || err.message || "Failed to join Wi-Fi network.";
-    throw new WifiError("CONNECT_FAILED", redactSecret(raw.trim(), passphrase));
+    if (err.code === "ENOENT") throw new WifiError("NATIVE_HELPER_MISSING", "The packaged CoreWLAN helper is missing. Install the verified macOS Wi-Fi plugin build.");
+    throw new WifiError("CONNECT_FAILED", "CoreWLAN association failed or permission is unavailable; no credential output is exposed.");
   }
   return {
     ok: true,
@@ -352,6 +361,7 @@ export async function connectMacNetwork(ssid, passphrase, options = {}) {
     interface: port.device,
     ssid: safeSsid,
     action: "connect",
+    verification: "native-association",
     observedAt: new Date().toISOString(),
   };
 }

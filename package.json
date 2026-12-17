@@ -9,7 +9,12 @@
     "./cli": "./cli.mjs"
   },
   "scripts": {
-    "test": "node --test test/*.spec.mjs"
+    "test": "node --test test/*.spec.mjs",
+    "build:mac-helper": "swiftc -O -o capability/wifi-associate capability/wifi-associate.swift"
+  },
+  "peerDependencies": {
+    "@gregiteen/ssss-cli": "0.17.0",
+    "total-recall-brain": "3.52.27"
   },
   "license": "MIT",
   "engines": {

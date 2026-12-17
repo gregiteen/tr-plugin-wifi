@@ -1,7 +1,7 @@
+import { fileURLToPath } from "node:url";
 import {
   WifiError,
   defaultRunner,
-  redactSecret,
   validateInterfaceName,
   validateSsid,
 } from "./validate.mjs";
@@ -98,12 +98,9 @@ async function resolveLinuxInterface(requested, runner) {
   const res = await runNmcli(["-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device", "status"], runner);
   const devices = parseNmcliDeviceStatus(res.stdout);
   if (validated) {
-    return devices.find((d) => d.device === validated) || {
-      device: validated,
-      type: "wifi",
-      state: "unknown",
-      connection: null,
-    };
+    const device = devices.find((d) => d.device === validated && d.type === "wifi");
+    if (!device) throw new WifiError("NO_WIFI_INTERFACE", `No Wi-Fi interface named "${validated}".`);
+    return device;
   }
   const wifi = devices.find((d) => d.type === "wifi");
   if (!wifi) {
@@ -116,7 +113,7 @@ export async function getLinuxStatus(options = {}) {
   const runner = options.runner || defaultRunner;
   const observedAt = new Date().toISOString();
   const radioRes = await runNmcli(["radio", "wifi"], runner);
-  const power = radioRes.stdout.trim().toLowerCase() === "enabled" ? "on" : "off";
+  const power = parseLinuxRadioPower(radioRes.stdout);
   const iface = await resolveLinuxInterface(options.interface, runner);
   const connected = iface.state === "connected";
 
@@ -171,7 +168,8 @@ export async function getLinuxStatus(options = {}) {
     macAddress,
     power,
     connected,
-    ssid: activeNet?.ssid ?? iface.connection ?? null,
+    ssid: activeNet?.ssid ?? null,
+    connectionProfile: iface.connection ?? null,
     ssidRedacted: false,
     bssid: activeNet?.bssid ?? null,
     bssidRedacted: false,
@@ -241,62 +239,109 @@ export async function listLinuxPreferred(options = {}) {
   };
 }
 
+function parseLinuxRadioPower(output) {
+  const value = String(output).trim().toLowerCase();
+  return value === "enabled" ? "on" : value === "disabled" ? "off" : "unknown";
+}
+
 export async function setLinuxPower(state, options = {}) {
   if (state !== "on" && state !== "off") {
     throw new WifiError("INVALID_STATE", `Power state must be "on" or "off", got "${state}".`);
   }
   const runner = options.runner || defaultRunner;
+  if (options.interface != null) {
+    throw new WifiError("RADIO_SCOPE_MISMATCH", "Linux Wi-Fi radio power applies to all interfaces; omit --interface only if that scope is intended.");
+  }
   await runNmcli(["radio", "wifi", state], runner);
+  const observed = parseLinuxRadioPower((await runNmcli(["radio", "wifi"], runner)).stdout);
+  if (observed !== state) {
+    throw new WifiError("POWER_UNVERIFIED", "Linux Wi-Fi radio change was requested but the target state was not verified.");
+  }
   return {
     ok: true,
     platform: "linux",
-    interface: options.interface || "wifi",
-    power: state,
+    interface: null,
+    scope: "all-wifi-radios",
+    verification: "radio-readback",
+    power: observed,
     observedAt: new Date().toISOString(),
   };
+}
+
+const UUID_RE = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const activateHelper = fileURLToPath(new URL("./nmcli-activate.py", import.meta.url));
+
+async function wifiProfiles(runner) {
+  const res = await runNmcli(["-t", "-f", "UUID,TYPE,DEVICE", "connection", "show"], runner);
+  return String(res.stdout).split(/\r?\n/).filter(Boolean).map(line => {
+    const [uuid, type, device] = splitNmcliTerseLine(line);
+    return { uuid, type, device: device && device !== "--" ? device : null };
+  }).filter(p => ["802-11-wireless", "wifi"].includes(p.type) && UUID_RE.test(p.uuid));
+}
+
+async function resolveWifiProfile(ssid, iface, runner) {
+  const matches = [];
+  for (const profile of await wifiProfiles(runner)) {
+    const result = await runNmcli(["--escape", "no", "--get-values",
+      "802-11-wireless.ssid,connection.interface-name,802-11-wireless-security.key-mgmt",
+      "connection", "show", "uuid", profile.uuid], runner);
+    const fields = String(result.stdout).replace(/\r?\n$/, "").split(/\r?\n/);
+    if (fields.length !== 3) throw new WifiError("PROFILE_UNVERIFIED", "Cannot verify Wi-Fi profile settings.");
+    const [actualSsid, boundInterface, keyMgmt] = fields;
+    if (actualSsid === ssid && (!boundInterface || boundInterface === "--" || boundInterface === iface)) {
+      matches.push({ ...profile, keyMgmt, boundInterface });
+    }
+  }
+  if (!matches.length) throw new WifiError("PROFILE_NOT_FOUND", "No matching saved Wi-Fi profile on this interface; provision it locally first.");
+  if (matches.length !== 1) throw new WifiError("PROFILE_AMBIGUOUS", "Multiple saved profiles match the SSID; resolve ambiguity before changing Wi-Fi.");
+  return matches[0];
 }
 
 export async function connectLinuxNetwork(ssid, passphrase, options = {}) {
   const safeSsid = validateSsid(ssid);
   const runner = options.runner || defaultRunner;
   const iface = await resolveLinuxInterface(options.interface, runner);
-  const args = ["device", "wifi", "connect", safeSsid, "ifname", iface.device];
-  if (passphrase) {
-    args.push("password", passphrase);
+  const profile = await resolveWifiProfile(safeSsid, iface.device, runner);
+  if (passphrase && (!["wpa-psk", "sae"].includes(profile.keyMgmt) || /[\r\n\x00]/.test(passphrase))) {
+    throw new WifiError("UNSUPPORTED_CREDENTIAL", "Only single-line WPA personal credentials are supported for saved profiles.");
+  }
+  if (!passphrase && profile.keyMgmt && profile.keyMgmt !== "--") {
+    throw new WifiError("CREDENTIAL_REQUIRED", "A saved secured profile requires an Auth or stdin credential for unattended activation.");
   }
   try {
-    await runNmcli(args, runner, { timeoutMs: options.timeoutMs ?? 25000 });
-  } catch (err) {
-    if (err instanceof WifiError) throw err;
-    const raw = err.stderr || err.stdout || err.message || "Failed to connect to Wi-Fi network.";
-    throw new WifiError("CONNECT_FAILED", redactSecret(raw.trim(), passphrase));
+    if (passphrase) {
+      // Python creates a real anonymous OS pipe for nmcli's documented passwd-file reader.
+      // Node child pipes can be sockets on Linux and are not reliably reopenable as /dev/stdin.
+      await runner("python3", [activateHelper, profile.uuid, iface.device], {
+        input: passphrase, timeoutMs: options.timeoutMs ?? 25000,
+      });
+    } else {
+      await runNmcli(["connection", "up", "uuid", profile.uuid, "ifname", iface.device], runner,
+        { timeoutMs: options.timeoutMs ?? 25000 });
+    }
+  } catch {
+    throw new WifiError("CONNECT_FAILED", "NetworkManager activation failed or the secure helper is unavailable; no credential output is exposed.");
   }
-  return {
-    ok: true,
-    platform: "linux",
-    interface: iface.device,
-    ssid: safeSsid,
-    action: "connect",
-    observedAt: new Date().toISOString(),
-  };
+  const active = (await wifiProfiles(runner)).find(p => p.uuid === profile.uuid && p.device === iface.device);
+  if (!active) throw new WifiError("CONNECT_UNVERIFIED", "Activation returned but the requested profile was not observed on the interface.");
+  return { ok: true, platform: "linux", interface: iface.device, ssid: safeSsid,
+    action: "connect", verification: "active-profile", observedAt: new Date().toISOString() };
 }
 
 export async function forgetLinuxNetwork(ssid, options = {}) {
   const safeSsid = validateSsid(ssid);
   const runner = options.runner || defaultRunner;
+  const iface = await resolveLinuxInterface(options.interface, runner);
+  const profile = await resolveWifiProfile(safeSsid, iface.device, runner);
+  if (profile.device) throw new WifiError("PROFILE_ACTIVE", "Refusing to remove an active Wi-Fi profile.");
   try {
-    await runNmcli(["connection", "delete", "id", safeSsid], runner);
-  } catch (err) {
-    if (err instanceof WifiError) throw err;
-    const raw = err.stderr || err.stdout || err.message || "Failed to delete Wi-Fi profile.";
-    throw new WifiError("FORGET_FAILED", raw.trim());
+    await runNmcli(["connection", "delete", "uuid", profile.uuid], runner);
+  } catch {
+    throw new WifiError("FORGET_FAILED", "NetworkManager could not remove the verified Wi-Fi profile.");
   }
-  return {
-    ok: true,
-    platform: "linux",
-    interface: options.interface || "wifi",
-    ssid: safeSsid,
-    action: "forget",
-    observedAt: new Date().toISOString(),
-  };
+  if ((await wifiProfiles(runner)).some(p => p.uuid === profile.uuid)) {
+    throw new WifiError("FORGET_UNVERIFIED", "The profile remains after the deletion command.");
+  }
+  return { ok: true, platform: "linux", interface: iface.device, ssid: safeSsid,
+    action: "forget", verification: "profile-absent", observedAt: new Date().toISOString() };
 }

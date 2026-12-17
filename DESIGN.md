@@ -81,3 +81,5 @@ The native Home panel (`<tr-wifi-home>`) and its SSSS blocks share these tokens.
 
 - Color never carries state alone; every status pill pairs color with a word (`Connected`, `Disconnected`, `Radio Off`, `Error`).
 - Destructive and mutating controls (`Turn Radio Off`, `Forget`, `Connect`) require explicit operator confirmation and clear focus rings.
+
+Home now presents structured responsive tables for nearby networks, saved profiles, mesh coverage and passive diagnosis, plus committed evidence receipts. Old readings are explicitly stale; power-off confirmation is scoped to the observed interface and expires after ten seconds. The Linux radio command is host-wide. Missing fleet observations are not outage claims. The isolated 390px Chromium fixture verifies click handling and horizontal viewport fit; no native host mutation is exercised.

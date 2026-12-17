@@ -1,0 +1,47 @@
+# WIFI_PLUGIN — Product Requirements
+> **Project Prefix**: WIFI_PLUGIN
+> **Kanban State**: In Progress
+> Derived from WIFI_PLUGIN_AUDIT.md, W01–W12.
+## Mission
+Bundle an OS-level wireless connectivity intelligence plugin for every Total Recall installation, usable by humans and agents without a separate daemon or database. Detect host capability and unsupported platforms without breaking the bundle.
+## P0 safety
+- R1 (W01–W05): Explicit operator authority for remote disconnecting actions; approval is scoped to action, node and interface, never inferred by an agent. Secret-safe local native association; no passphrase in argv, env, logs, persistent reports or model inputs. No silent insecure fallback.
+- R2 (W12): Preview disruption risk, verify resulting association/radio state, preserve independent recovery where possible. Refuse remote disconnecting changes lacking verified recovery or an authorized local operator. Report uncertainty instead of success.
+## P1 functionality
+- R3 (W02,W06–W08): Discover actual Wi-Fi interfaces, distinguish profiles from SSID, reject non-Wi-Fi profile removal and ambiguity, display unknown/redacted/unsupported distinctly.
+- R4 (W11): Fleet health per Mesh node; bounded concurrency, freshness, structured errors, no fabricated offline classification.
+- R5 (W07–W12): Diagnose association, IP, gateway, DNS, internet and mesh layers separately. Passive RF data first; explicit authorized probe policy; no active scanning of arbitrary networks. RSSI/SNR, rate, channel, loss, latency, traffic and interference evidence with units; PHY rate is not throughput.
+- R6 (W09): Bundled lifecycle, compatible SSSS and TR declarations, project brain, quality gates, private origin, verified distribution.
+## P2 experience
+- R7 (W10): Responsive Home with node/interface selector, RF charts, structured scan table, profile manager, diagnostic timeline, scoped policies, accessible controls and meaningful empty/error states. Support VibeBrain Remote and Eddie through same capabilities.
+- R8 (W10,W11): Permissioned health signals, opt-in history retention, stable SSSS events, alerts only on meaningful state transitions; no location or household-presence inference by default.
+## Acceptance
+Fixture tests for all safety branches, real read-only Mac and Linux status, native credential-path verification on isolated test hardware, browser/touch tests, full quality gates and bundled install/upgrade checks. No auto-remediation or external deployment before approved and verified.
+
+### CLI acceptance increment
+Expose `wifi diagnose [--interface DEV] [--node NODE] [--json]` through Plugin Manager as read-only. Distinguish radio, association, IP configuration and gateway evidence; DNS/internet/mesh reachability remain untested. SSID redaction is not failure. Return a privacy-minimized diagnosis with timestamp, typed findings and recommended next checks. Never imply success from PHY rate.
+
+## W05/W06 secure adapter increment
+Secure association increment: never forward credentials as argv or env. For Linux, use an unambiguous existing personal Wi-Fi profile matched on actual SSID and interface binding, then activate UUID with a credential pipe; explicitly refuse unsupported/new secured profiles until provisioning is implemented. For macOS use a packaged native CoreWLAN helper, stdin only, no insecure fallback. Profile deletion must reject ambiguity and active profiles.
+
+## W12 radio verification and scope
+A radio power change succeeds only after OS readback matches the requested state. Linux global radio operations reject interface-scoped requests. Unknown observations remain unknown. UI must disclose actual scope and reject unverified responses.
+
+## W11 fleet coverage and W12 remote safety
+Fleet shall bound parallel observations, distinguish transport failure from status failure and unconfigured access, expose coverage, and never infer offline from a failed command. Missing target options must fail closed. Disruptive remote operations remain unavailable until independent recovery is verified; operator confirmation is necessary but insufficient.
+
+## W-EVENTS signed evidence increment
+Add explicit local signed observation operation; record only whitelisted diagnosis states and coarse RF measurements, exclude SSID/BSSID/IP/interface/host names, credentials and arbitrary messages. Require configured strict signing policy and successful canonical event receipt; ordinary reads remain nonpersisting.
+
+Observation success requires a committed SSSS event receipt (event ID and valid commit timestamp). Ordinary readings never persist; strict signing policy is mandatory, remote writes are rejected.
+
+## Signed chain acceptance and optional coverage alerts
+Coverage alerts are explicitly opt-in, informational, sustained and deduplicated, with no automatic network repair. Unobserved or inconsistent coverage cannot clear a prior incident. Positive signed fixture evidence does not certify live Auth configuration.
+
+## Home and retention review
+Home must show structured scan, profile, fleet and diagnosis data, explicitly label stale/unknown readings, require fresh scope-bound confirmation, and expose explicit observation persistence separately from reads.
+
+Power-off confirmation expires after ten seconds and is bound to the observed platform, interface and timestamp; refresh invalidates confirmation. Readings older than sixty seconds are stale. Signed observation recording is a separate explicit action.
+
+## W12 recovery readiness
+Recovery assessment exposes candidate, denied, authorization-required, unknown or unsupported checkpoint prerequisites, not authorization to mutate. Independent recovery proof remains mandatory for disruptive remote actions.

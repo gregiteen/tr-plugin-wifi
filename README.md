@@ -6,6 +6,7 @@ Total Recall plugin for inspecting and managing OS-level Wi-Fi interfaces, scans
 
 ```bash
 total-recall wifi status --json
+total-recall wifi diagnose --json
 total-recall wifi scan --json
 total-recall wifi preferred --json
 total-recall wifi fleet --json
@@ -29,3 +30,14 @@ console.log(status);
 
 - **Credentials:** `total-recall auth secret` (`tr-plugin-auth`)
 - **Fleet transport:** `total-recall mesh nodes`, `total-recall mesh exec` (`tr-plugin-mesh`)
+
+## Native secure association
+The macOS release build must run `npm run build:mac-helper` on a configured Apple toolchain and package the resulting native helper; no runtime compiler or legacy password-in-argv fallback. CoreWLAN association is limited to exact open or WPA2/WPA3 personal SSIDs with observable identity. Location or OS permission may prevent verification. Linux requires NetworkManager and Python 3 for the anonymous-pipe activation path; activation targets an existing, uniquely matched personal Wi-Fi profile. New Linux profile provisioning and enterprise credentials are not yet supported. Linux forget refuses active/ambiguous profiles and verifies UUID absence. Native hardware association and packaged release still require isolated verification.
+
+Radio power mutations require OS readback before success. Linux power is host-wide (`scope: all-wifi-radios`), so a request with `--interface` is refused rather than silently changing every radio. macOS targets the selected Wi-Fi interface. Unknown radio observations remain unknown. A successful radio readback is not proof of network or Mesh reachability; independent remote recovery remains required for release acceptance.
+
+Fleet observations have a four-request concurrency ceiling and report `coverage: complete|degraded|unobserved`, per-node `status-error`, `transport-error`, or `unconfigured`, rather than assuming an unsuccessful command proves a host is offline. Disruptive remote power-off, association, and forget are refused even with operator confirmation until an independent recovery mechanism is verified. Local operations and remote power-on/read operations remain available. Missing option values are rejected before dispatch.
+
+`total-recall wifi observe --json` explicitly persists a minimized local passive observation through the host SSSS event API. Strict Auth-backed SSSS signing is required; absent or failed signing produces an error, never an unsigned fallback. The payload includes only timestamp, platform, passive layer states and coarse signal class. No SSID, BSSID, address, interface name, credential or host name is persisted in the payload. Ordinary status and diagnosis do not record events. Remote observation writes, automated collection and alert delivery are not enabled by this operation.
+
+`total-recall wifi recovery --json` (optionally `--node <name>` or `--interface <dev>`) reports read-only recovery prerequisites; Home exposes Recovery Readiness. Linux checks NetworkManager version and checkpoint-rollback permission; a candidate is not proof of successful rollback. macOS reports unsupported when no independent rollback provider exists. All disruptive remote requests remain blocked. No checkpoint creation, rollback, connection mutation or automatic scheduling is performed by this command.

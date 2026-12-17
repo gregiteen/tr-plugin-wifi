@@ -13,6 +13,45 @@
 
 const DASH = "—";
 const REFRESH_SECONDS = 30;
+const MAX_READING_AGE_MS = 60000;
+const CONFIRM_MS = 10000;
+
+function freshReading(reading, now = Date.now()) {
+  const observed = Date.parse(reading?.observedAt);
+  return Number.isFinite(observed) && observed <= now + 1000 && now - observed <= MAX_READING_AGE_MS;
+}
+const display = value => escapeHtml(value == null || value === "" ? DASH : value);
+function table(headers, rows) {
+  if (!rows.length) return '<p class="empty">No entries reported.</p>';
+  return '<div class="table-wrap"><table><thead><tr>' + headers.map(h => '<th scope="col">' + display(h) + '</th>').join('') + '</tr></thead><tbody>' +
+    rows.map(row => '<tr>' + row.map(cell => '<td>' + display(cell) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+}
+function renderDetail(command, data) {
+  if (command === "scan" && Array.isArray(data.networks)) {
+    return '<p>Nearby networks · ' + display(data.networks.length) + ' observed</p>' + table(["Network", "Channel", "Signal", "Security"], data.networks.map(n => [
+      n.ssid || (n.redacted ? "Redacted" : "Unknown"), n.channel, Number.isFinite(n.rssiDbm) ? n.rssiDbm + " dBm" : Number.isFinite(n.signalPercent) ? n.signalPercent + "%" : DASH, n.security
+    ]));
+  }
+  if (command === "preferred" && Array.isArray(data.preferred)) {
+    return '<p>Saved profiles · ' + display(data.preferred.length) + '</p>' + table(["Profile name"], data.preferred.map(n => [typeof n === "string" ? n : n?.name]));
+  }
+  if (command === "fleet" && Array.isArray(data.nodes)) {
+    return '<p>Coverage: ' + display(data.coverage) + ' · ' + display(data.okCount) + ' of ' + display(data.total) + ' observed. Missing observations do not establish an outage.</p>' +
+      table(["Node", "Observation", "Link", "Reason"], data.nodes.map(n => [n.node, n.state, n.status?.connected === true ? "Associated" : n.status?.connected === false ? "Not associated" : "Unknown", n.code || n.reason]));
+  }
+  if (command === "diagnose" && data.layers && typeof data.layers === "object") {
+    return '<p>Passive evidence — not a reachability test.</p>' + table(["Layer", "State", "Evidence"], Object.entries(data.layers).map(([k,v]) => [k,v?.state,v?.reason])) +
+      table(["Signal", "Noise", "SNR", "PHY rate"], [[data.rf?.rssiDbm,data.rf?.noiseDbm,data.rf?.snrDb,data.rf?.phyRateMbps]]);
+  }
+  if (command === "recovery" && data.checkpoint && typeof data.remoteDisruptiveAllowed === "boolean") {
+    return '<p>Independent recovery: ' + display(data.independentRecovery) + '</p><p>' + display(data.reason) + '</p>' +
+      table(["Checkpoint", "Permission", "Scope"], [[data.checkpoint.state, data.checkpoint.permission, data.checkpoint.scope]]);
+  }
+  if (command === "observe" && typeof data.eventId === "string" && data.eventId && Number.isFinite(Date.parse(data.committedAt))) {
+    return '<p>Signed observation committed.</p><dl><dt>Event</dt><dd>' + display(data.eventId) + '</dd><dt>Committed</dt><dd>' + display(data.committedAt) + '</dd></dl>';
+  }
+  throw new Error("Unexpected response for " + command);
+}
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (c) => ({
@@ -45,17 +84,23 @@ class WifiHome extends HTMLElement {
     this.lastError = null;
     this.lastAttempt = null;
     this.busy = false;
+    this.confirmPowerOff = null;
     this.timer = null;
+    this.connected = false;
   }
 
   connectedCallback() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    if (this.connected) return;
+    this.connected = true;
     this.render();
     this.timer = setInterval(() => void this.readStatus(), REFRESH_SECONDS * 1000);
     void this.readStatus();
   }
 
   disconnectedCallback() {
+    this.connected = false;
+    this.confirmPowerOff = null;
     if (this.timer) {
       clearInterval(this.timer);
       this.timer = null;
@@ -68,7 +113,7 @@ class WifiHome extends HTMLElement {
     }
     const raw = await this.host.run(subcommand, [...args, "--json"]);
     const parsed = asObject(raw);
-    if (!parsed || parsed.ok === false) {
+    if (!parsed || parsed.ok !== true) {
       throw new Error(parsed?.error?.message || `Command "${subcommand}" failed.`);
     }
     return parsed;
@@ -78,9 +123,12 @@ class WifiHome extends HTMLElement {
     if (this.busy) return;
     this.busy = true;
     this.lastAttempt = new Date();
+    this.confirmPowerOff = null;
     this.paint();
     try {
-      this.reading = await this.runCommand("status");
+      const next = await this.runCommand("status");
+      if (!freshReading(next) || typeof next.interface !== "string" || !["darwin","linux"].includes(next.platform) || !["on","off","unknown"].includes(next.power)) throw new Error("Invalid or stale Wi-Fi status.");
+      this.reading = next;
       this.lastError = null;
     } catch (err) {
       this.lastError = err?.message || String(err);
@@ -91,27 +139,51 @@ class WifiHome extends HTMLElement {
   }
 
   async togglePower() {
-    if (!this.reading) return;
+    if (!freshReading(this.reading) || this.busy || this.lastError || !["on", "off"].includes(this.reading.power)) { this.confirmPowerOff = null; this.paint(); return; }
     const nextState = this.reading.power === "on" ? "off" : "on";
+    const identity = this.reading.platform + ":" + this.reading.interface + ":" + this.reading.observedAt;
+    const confirmed = this.confirmPowerOff?.identity === identity && this.confirmPowerOff.until >= Date.now();
+    if (nextState === "off" && !confirmed) {
+      this.confirmPowerOff = { identity, until: Date.now() + CONFIRM_MS };
+      this.paint();
+      return;
+    }
+    this.confirmPowerOff = null;
     const output = this.shadowRoot.querySelector("#detail-output");
     if (output) output.textContent = `Setting Wi-Fi radio ${nextState}…`;
+    this.busy = true;
+    this.paint();
     try {
-      await this.runCommand("power", ["--state", nextState]);
-      await this.readStatus();
-      if (output) output.textContent = `Wi-Fi radio is now ${nextState}.`;
+      const args = ["--state", nextState];
+      if (this.reading.platform === "darwin") args.push("--interface", this.reading.interface);
+      const result = await this.runCommand("power", args);
+      if (result.verification !== "radio-readback" || result.power !== nextState) {
+        throw new Error("Requested radio state was not verified.");
+      }
+      if (output) output.textContent = `Verified radio power: ${nextState}.`;
     } catch (err) {
       if (output) output.textContent = `Power change failed: ${err?.message || String(err)}`;
+    } finally {
+      this.busy = false;
+      await this.readStatus();
     }
   }
 
   async runDetail(command, label) {
     const output = this.shadowRoot.querySelector("#detail-output");
+    if (this.busy) return;
+    this.busy = true;
+    this.confirmPowerOff = null;
+    this.paint();
     if (output) output.textContent = `${label}…`;
     try {
       const data = await this.runCommand(command);
-      if (output) output.textContent = JSON.stringify(data, null, 2);
+      if (output) output.innerHTML = renderDetail(command, data);
     } catch (err) {
       if (output) output.textContent = `${label} failed: ${err?.message || String(err)}`;
+    } finally {
+      this.busy = false;
+      this.paint();
     }
   }
 
@@ -132,6 +204,9 @@ class WifiHome extends HTMLElement {
     }
 
     const r = this.reading;
+    const stale = !!r && (Boolean(this.lastError) || !freshReading(r));
+    if (this.confirmPowerOff && this.confirmPowerOff.until < Date.now()) this.confirmPowerOff = null;
+    for (const button of this.shadowRoot.querySelectorAll("button:not(#toggle-power)")) button.disabled = this.busy;
     if (!r) {
       stateEl.dataset.state = this.lastError ? "error" : "idle";
       stateEl.textContent = this.lastError ? "Error" : "Not read";
@@ -145,14 +220,16 @@ class WifiHome extends HTMLElement {
         ? "Radio Off"
         : r.connected
           ? "Connected"
-          : "Disconnected";
+          : r.connected === false ? "Disconnected" : "Link Unknown";
     stateEl.dataset.state =
       r.power === "off" ? "warn" : r.connected ? "ok" : "warn";
-    stateEl.textContent = badgeText;
+    stateEl.textContent = stale ? "Stale · " + badgeText : badgeText;
+    if (stale) stateEl.dataset.state = "warn";
 
     if (powerBtn) {
-      powerBtn.disabled = this.busy;
-      powerBtn.textContent = r.power === "on" ? "Turn Radio Off" : "Turn Radio On";
+      powerBtn.disabled = this.busy || stale || !["on", "off"].includes(r.power);
+      const scope = r.platform === "linux" ? "All Wi-Fi Radios" : "Radio";
+      powerBtn.textContent = r.power === "on" ? (this.confirmPowerOff ? `Confirm: turn off ${scope}` : `Turn Off ${scope}`) : `Turn On ${scope}`;
     }
 
     const ssidDisplay = r.ssid
@@ -161,7 +238,7 @@ class WifiHome extends HTMLElement {
         ? "Redacted (macOS privacy)"
         : DASH;
     const channelDisplay = r.channel
-      ? `${r.channel}${r.band ? ` · ${escapeHtml(r.band)}` : ""}${r.width ? ` · ${escapeHtml(r.width)}` : ""}`
+      ? `${escapeHtml(r.channel)}${r.band ? ` · ${escapeHtml(r.band)}` : ""}${r.width ? ` · ${escapeHtml(r.width)}` : ""}`
       : DASH;
 
     bodyEl.innerHTML = `
@@ -221,6 +298,11 @@ class WifiHome extends HTMLElement {
         .empty { margin: 0; font-size: 12px; color: var(--w-muted); }
         .detail { margin-top: 14px; }
         #detail-output { margin: 10px 0 0; padding: 10px; background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius); font-family: var(--font-mono, monospace); font-size: 12px; max-height: 16rem; overflow: auto; white-space: pre-wrap; }
+        .table-wrap { overflow-x: auto; }
+        table { border-collapse: collapse; width: 100%; font-family: var(--font-body, system-ui, sans-serif); text-align: left; }
+        th, td { padding: 9px 8px; border-bottom: 1px solid var(--w-line); overflow-wrap: anywhere; }
+        th { color: var(--w-muted); font-weight: 600; }
+        #detail-output dd { overflow-wrap: anywhere; }
         @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
       </style>
       <section class="card" data-design-component="wifi-status-card" aria-labelledby="wifi-title">
@@ -242,8 +324,12 @@ class WifiHome extends HTMLElement {
           <button type="button" id="btn-scan">Scan Nearby Networks</button>
           <button type="button" id="btn-preferred">Saved Profiles</button>
           <button type="button" id="btn-fleet">Mesh Fleet Status</button>
+          <button type="button" id="btn-diagnose">Diagnose</button>
+          <button type="button" id="btn-recovery">Recovery Readiness</button>
+          <button type="button" id="btn-observe">Record Signed Observation</button>
         </div>
-        <pre id="detail-output" role="status"></pre>
+        <p class="note">Recording is explicit and requires configured SSSS signing. Status refreshes never persist observations.</p>
+        <div id="detail-output" role="status" aria-live="polite"></div>
       </section>
     `;
 
@@ -252,6 +338,9 @@ class WifiHome extends HTMLElement {
     this.shadowRoot.querySelector("#btn-scan")?.addEventListener("click", () => void this.runDetail("scan", "Scanning nearby networks"));
     this.shadowRoot.querySelector("#btn-preferred")?.addEventListener("click", () => void this.runDetail("preferred", "Reading saved profiles"));
     this.shadowRoot.querySelector("#btn-fleet")?.addEventListener("click", () => void this.runDetail("fleet", "Checking mesh fleet Wi-Fi"));
+    this.shadowRoot.querySelector("#btn-diagnose")?.addEventListener("click", () => void this.runDetail("diagnose", "Assessing passive link evidence"));
+    this.shadowRoot.querySelector("#btn-recovery")?.addEventListener("click", () => void this.runDetail("recovery", "Checking recovery prerequisites"));
+    this.shadowRoot.querySelector("#btn-observe")?.addEventListener("click", () => void this.runDetail("observe", "Recording signed observation"));
     this.paint();
   }
 }

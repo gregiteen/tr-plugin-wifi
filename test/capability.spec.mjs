@@ -127,13 +127,14 @@ test("A-001: macOS parsers report active link honestly when SSID is redacted", (
 
 test("macOS adapter getStatus, scanNetworks, listPreferred, setPower, connect, forget", async () => {
   const calls = [];
-  const runner = async (cmd, args) => {
+  let radio = "On";
+  const runner = async (cmd, args, options) => {
     calls.push([cmd, args]);
     if (cmd === "networksetup" && args[0] === "-listallhardwareports") {
       return { stdout: SAMPLE_HW_PORTS, stderr: "" };
     }
     if (cmd === "networksetup" && args[0] === "-getairportpower") {
-      return { stdout: "Wi-Fi Power (en1): On\n", stderr: "" };
+      return { stdout: `Wi-Fi Power (en1): ${radio}\n`, stderr: "" };
     }
     if (cmd === "ipconfig" && args[0] === "getsummary") {
       return { stdout: SAMPLE_IPCONFIG_REDACTED, stderr: "" };
@@ -145,10 +146,13 @@ test("macOS adapter getStatus, scanNetworks, listPreferred, setPower, connect, f
       return { stdout: "Preferred networks on en1:\n\tStudioNet\n\tGuestNet\n", stderr: "" };
     }
     if (cmd === "networksetup" && args[0] === "-setairportpower") {
+      radio = args[2] === "on" ? "On" : "Off";
       return { stdout: "", stderr: "" };
     }
-    if (cmd === "networksetup" && args[0] === "-setairportnetwork") {
-      return { stdout: "", stderr: "" };
+    if (cmd.endsWith("/wifi-associate")) {
+      assert.deepEqual(args, ["en1"]);
+      assert.deepEqual(JSON.parse(options.input), { ssid: "StudioNet", passphrase: "topsecret" });
+      return { stdout: "ASSOCIATED\n", stderr: "" };
     }
     if (cmd === "networksetup" && args[0] === "-removepreferredwirelessnetwork") {
       return { stdout: "", stderr: "" };
@@ -173,6 +177,7 @@ test("macOS adapter getStatus, scanNetworks, listPreferred, setPower, connect, f
 
   const pwr = await setPower("off", { platform: "darwin", runner });
   assert.equal(pwr.power, "off");
+  assert.equal(pwr.verification, "radio-readback");
 
   const conn = await connectNetwork("StudioNet", "topsecret", { platform: "darwin", runner });
   assert.equal(conn.ssid, "StudioNet");
@@ -216,4 +221,51 @@ test("Unsupported platform fails closed", async () => {
 
 test("parseMacPreferredNetworks handles empty state", () => {
   assert.deepEqual(parseMacPreferredNetworks("There are no preferred networks on en1.\n"), []);
+});
+
+test("Linux profile names are not assumed to be SSIDs", async () => {
+  const runner = async (cmd, args) => {
+    if (args[0] === "radio") return { stdout: "enabled", stderr: "" };
+    if (args.includes("status")) return { stdout: "wlan0:wifi:connected:My Office Profile", stderr: "" };
+    throw new Error("Optional observation unavailable");
+  };
+  const status = await getStatus({ platform: "linux", runner });
+  assert.equal(status.connected, true);
+  assert.equal(status.ssid, null);
+  assert.equal(status.connectionProfile, "My Office Profile");
+});
+
+test("macOS invalid profiler and missing interface are not empty scans", () => {
+  assert.throws(() => parseMacAirPortData("invalid", "en1"), { code: "PROFILER_INVALID_OUTPUT" });
+  assert.throws(() => parseMacAirPortData(SAMPLE_AIRPORT_JSON, "en7"), { code: "PROFILER_INTERFACE_MISSING" });
+});
+
+test("macOS missing scan observations are not reported as zero networks", async () => {
+  const runner = async (cmd) => {
+    if (cmd === "networksetup") return { stdout: SAMPLE_HW_PORTS, stderr: "" };
+    return { stdout: JSON.stringify({ SPAirPortDataType: [{ spairport_airport_interfaces: [{ _name: "en1" }] }] }), stderr: "" };
+  };
+  await assert.rejects(() => scanNetworks({ platform: "darwin", runner }), { code: "SCAN_UNAVAILABLE" });
+});
+
+
+test("radio power requires observed target state on both platforms", async () => {
+  const mac = async (cmd, args) => ({
+    stdout: args[0] === "-listallhardwareports" ? SAMPLE_HW_PORTS :
+      args[0] === "-getairportpower" ? "Wi-Fi Power (en1): On" : "",
+    stderr: "",
+  });
+  await assert.rejects(() => setPower("off", { platform: "darwin", runner: mac }), { code: "POWER_UNVERIFIED" });
+  for (const stdout of ["enabled", "unavailable"]) {
+    const runner = async (cmd, args) => ({ stdout: args.length === 2 ? stdout : "", stderr: "" });
+    await assert.rejects(() => setPower("off", { platform: "linux", runner }), { code: "POWER_UNVERIFIED" });
+  }
+  const result = await setPower("off", { platform: "linux", runner: async (cmd, args) => ({ stdout: args.length === 2 ? "disabled" : "", stderr: "" }) });
+  assert.equal(result.scope, "all-wifi-radios");
+  assert.equal(result.interface, null);
+  assert.equal(result.verification, "radio-readback");
+});
+
+test("Linux interface-scoped radio requests fail before changing any radio", async () => {
+  await assert.rejects(() => setPower("off", { platform: "linux", interface: "wlan0", runner: async () => assert.fail("unexpected mutation") }), { code: "RADIO_SCOPE_MISMATCH" });
 });

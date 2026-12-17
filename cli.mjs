@@ -3,7 +3,9 @@ import { pathToFileURL } from "node:url";
 import { networkInterfaces } from "node:os";
 import {
   WifiError,
+  assessRecovery,
   connectNetwork,
+  diagnoseStatus,
   forgetNetwork,
   getStatus,
   listPreferred,
@@ -15,8 +17,18 @@ import {
   validateSsid,
 } from "./capability/index.mjs";
 import { defaultRunner } from "./capability/validate.mjs";
+import { recordObservation } from "./observation.mjs";
 
 const SECRET_KEY_RE = /^[A-Z0-9][A-Z0-9_]{1,63}$/;
+const FLEET_CONCURRENCY = 4;
+
+function requiredValue(args, index, flag) {
+  const value = args[index];
+  if (typeof value !== "string" || !value.trim() || value.startsWith("--")) {
+    throw new WifiError("MISSING_OPTION_VALUE", `${flag} requires a value.`);
+  }
+  return value;
+}
 
 export function formatHelp() {
   return [
@@ -26,6 +38,9 @@ export function formatHelp() {
     "",
     "Subcommands:",
     "  status      Inspect radio power, link state, IPv4/gateway, security, and channel",
+    "  diagnose    Assess passive connectivity evidence without network probes",
+    "  recovery    Check independent recovery prerequisites without changing network state",
+    "  observe     Explicitly record a signed, minimized local observation (requires strict SSSS signing)",
     "  scan        Scan nearby wireless networks",
     "  preferred   List saved preferred Wi-Fi profiles",
     "  fleet       Inspect Wi-Fi link status across known mesh nodes",
@@ -36,6 +51,7 @@ export function formatHelp() {
     "Options:",
     "  --interface <dev>     Target Wi-Fi interface (e.g. en1, wlan0)",
     "  --node <name>         Run on a remote mesh node via total-recall mesh exec",
+    "  --confirm-remote      Operator confirmation (disruptive remote changes require verified independent recovery)",
     "  --state <on|off>      Radio power state (for power)",
     "  --ssid <name>         Network SSID (for connect, forget)",
     "  --secret-key <KEY>    Auth secret key resolved through total-recall auth secret",
@@ -49,6 +65,7 @@ export function parseArgs(argv) {
   const args = Array.isArray(argv) ? [...argv] : [];
   const flags = {
     help: false,
+    confirmRemote: false,
     json: false,
     interface: null,
     node: null,
@@ -63,18 +80,20 @@ export function parseArgs(argv) {
     const token = args[i];
     if (token === "--help" || token === "-h") {
       flags.help = true;
+    } else if (token === "--confirm-remote") {
+      flags.confirmRemote = true;
     } else if (token === "--json") {
       flags.json = true;
     } else if (token === "--interface") {
-      flags.interface = args[++i] ?? "";
+      flags.interface = requiredValue(args, ++i, "--interface");
     } else if (token === "--node") {
-      flags.node = args[++i] ?? "";
+      flags.node = requiredValue(args, ++i, "--node");
     } else if (token === "--state") {
-      flags.state = args[++i] ?? "";
+      flags.state = requiredValue(args, ++i, "--state");
     } else if (token === "--ssid") {
-      flags.ssid = args[++i] ?? "";
+      flags.ssid = requiredValue(args, ++i, "--ssid");
     } else if (token === "--secret-key") {
-      flags.secretKey = args[++i] ?? "";
+      flags.secretKey = requiredValue(args, ++i, "--secret-key");
     } else if (token === "--timeout") {
       const raw = Number(args[++i]);
       if (!Number.isFinite(raw) || raw < 500 || raw > 600000) {
@@ -148,6 +167,8 @@ export function parseMeshNodesOutput(stdout) {
           name: item.name || item.hostname || item.givenName || null,
           ip: item.ip || item.ipAddresses?.[0] || null,
           login: item.login || item.user || null,
+          hasLogin: typeof item.hasLogin === "boolean" ? item.hasLogin :
+            Boolean(item.login || item.user) && !String(item.login || item.user).includes("(unknown user)"),
         }))
         .filter((item) => item.name);
     } catch {
@@ -169,6 +190,17 @@ export function parseMeshNodesOutput(stdout) {
     }
   }
   return nodes;
+}
+
+function parseRemoteReceipt(output) {
+  const raw = String(output || "").trim();
+  for (const candidate of [raw, ...raw.split(/\r?\n/).map(line => line.trim())]) {
+    try {
+      const receipt = JSON.parse(candidate);
+      if (receipt && typeof receipt.ok === "boolean") return receipt;
+    } catch { /* Non-JSON diagnostics are not receipts. */ }
+  }
+  return null;
 }
 
 async function runOnMeshNode(nodeName, subcommand, flags, options = {}) {
@@ -196,22 +228,20 @@ async function runOnMeshNode(nodeName, subcommand, flags, options = {}) {
       ["mesh", "exec", safeNode, "--timeout", String(timeoutSec), ...remoteArgs],
       { timeoutMs: (timeoutSec + 5) * 1000 }
     );
-    const jsonLine = res.stdout
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .find((l) => l.startsWith("{"));
-    if (!jsonLine) {
+    const parsed = parseRemoteReceipt(res.stdout);
+    if (!parsed) {
       throw new WifiError(
         "REMOTE_INVALID_OUTPUT",
         `Node "${safeNode}" returned non-JSON output for wifi ${subcommand}.`
       );
     }
-    const parsed = JSON.parse(jsonLine);
     return { ...parsed, node: safeNode };
   } catch (err) {
     if (err instanceof WifiError) throw err;
-    const msg = (err.stderr || err.stdout || err.message || "Mesh exec failed.").trim();
-    throw new WifiError("MESH_EXEC_FAILED", `Remote node "${safeNode}" failed: ${msg}`, {
+    const receipt = parseRemoteReceipt(err.stdout) || parseRemoteReceipt(err.stderr);
+    if (receipt?.ok === false) return { ...receipt, node: safeNode };
+    // A failed process is not evidence that the remote device is offline.
+    throw new WifiError("MESH_EXEC_FAILED", `Remote execution on "${safeNode}" could not be verified.`, {
       node: safeNode,
     });
   }
@@ -236,8 +266,9 @@ export async function runFleet(flags, options = {}) {
   // An exact address assigned to this machine identifies self without SSH or a login.
   const localAddresses = new Set(Object.values((options.networkInterfaces || networkInterfaces)()).flat()
     .filter((address) => address && !address.internal).map((address) => address.address));
-  const results = await Promise.all(
-    discovered.map(async (node) => {
+  const results = new Array(discovered.length);
+  let cursor = 0;
+  const observeNode = async (node) => {
       const local = Boolean(node.ip && localAddresses.has(node.ip));
       if (!local && node.hasLogin === false) {
         return {
@@ -252,7 +283,14 @@ export async function runFleet(flags, options = {}) {
         const status = local
           ? await getStatus({ interface: flags.interface, timeoutMs: flags.timeout ?? undefined, platform: options.platform, runner: options.runner })
           : await runOnMeshNode(node.name, "status", flags, options);
-        if (status.ok !== true) throw new WifiError("STATUS_FAILED", "Node did not return a successful Wi-Fi status.");
+        if (status.ok !== true) return {
+          node: node.name, ip: node.ip, state: "status-error", ok: false,
+          code: status.error?.code || "STATUS_FAILED",
+          reason: "Node returned a Wi-Fi status failure.",
+        };
+        if (typeof status.interface !== "string" || !status.interface.trim()) {
+          throw new WifiError("STATUS_UNVERIFIED", "Status did not identify a Wi-Fi interface.");
+        }
         return {
           node: node.name,
           ip: node.ip,
@@ -264,13 +302,19 @@ export async function runFleet(flags, options = {}) {
         return {
           node: node.name,
           ip: node.ip,
-          state: "unreachable",
+          state: local ? "status-error" : err.code === "MESH_EXEC_FAILED" ? "transport-error" : "status-error",
           ok: false,
-          reason: err.message,
+          code: err.code || "STATUS_FAILED",
+          reason: local ? "Local Wi-Fi observation failed." : "Remote Wi-Fi observation could not be verified.",
         };
       }
-    })
-  );
+  };
+  await Promise.all(Array.from({ length: Math.min(FLEET_CONCURRENCY, discovered.length) }, async () => {
+    while (cursor < discovered.length) {
+      const index = cursor++;
+      results[index] = await observeNode(discovered[index]);
+    }
+  }));
 
   const okCount = results.filter((r) => r.ok).length;
   return {
@@ -278,12 +322,20 @@ export async function runFleet(flags, options = {}) {
     total: results.length,
     okCount,
     failedCount: results.length - okCount,
+    coverage: results.length === 0 ? "unobserved" : okCount === results.length ? "complete" : "degraded",
     nodes: results,
     observedAt,
   };
 }
 
 function formatText(subcommand, data) {
+  if (subcommand === "diagnose") {
+    const lines = [`Wi-Fi passive diagnosis (${data.interface} · ${data.platform})`];
+    for (const [name, layer] of Object.entries(data.layers)) lines.push(`  ${name}: ${layer.state} (${layer.reason})`);
+    for (const finding of data.findings) lines.push(`  ${finding.code}: ${finding.next}`);
+    lines.push("  DNS, internet and mesh reachability not tested.");
+    return lines.join("\n");
+  }
   if (subcommand === "status") {
     const ssidLabel = data.ssid
       ? data.ssid
@@ -293,7 +345,7 @@ function formatText(subcommand, data) {
     const lines = [
       `Wi-Fi Status (${data.interface} · ${data.platform})`,
       `  Power:     ${data.power}`,
-      `  Link:      ${data.connected ? "connected" : "disconnected"}`,
+      `  Link:      ${data.connected === true ? "connected" : data.connected === false ? "disconnected" : "unknown"}`,
       `  SSID:      ${ssidLabel}`,
       `  Security:  ${data.security || "—"}`,
       `  Channel:   ${data.channel ? `${data.channel} (${data.band || ""}${data.width ? `, ${data.width}` : ""})` : "—"}`,
@@ -327,7 +379,7 @@ function formatText(subcommand, data) {
       if (item.ok) {
         const s = item.status;
         lines.push(
-          `  - ${item.node} (${item.ip}): ${s.connected ? "connected" : "disconnected"} · ${s.interface} · ${s.ipv4 || "—"}`
+          `  - ${item.node} (${item.ip}): ${s.connected === true ? "connected" : s.connected === false ? "disconnected" : "unknown"} · ${s.interface} · ${s.ipv4 || "—"}`
         );
       } else {
         lines.push(`  - ${item.node} (${item.ip}): ${item.state} — ${item.reason}`);
@@ -355,6 +407,9 @@ export async function runCli(argv = process.argv.slice(2), options = {}) {
 
     const validCommands = new Set([
       "status",
+      "diagnose",
+      "recovery",
+      "observe",
       "scan",
       "preferred",
       "fleet",
@@ -369,17 +424,35 @@ export async function runCli(argv = process.argv.slice(2), options = {}) {
     if (flags.interface) validateInterfaceName(flags.interface);
 
     let result;
-    if (subcommand === "fleet") {
+    if (subcommand === "observe") {
+      if (flags.node) throw new WifiError("REMOTE_OBSERVATION_UNSUPPORTED", "Record observations on the local target through its authorized host; remote writes are not supported.");
+      const status = await getStatus({ interface: flags.interface, platform: options.platform, runner: options.runner });
+      result = await recordObservation(status, { writerFactory: options.observationWriterFactory });
+    } else if (subcommand === "fleet") {
       result = await runFleet(flags, options);
     } else if (flags.node) {
+      if ((subcommand === "connect" || subcommand === "forget" ||
+          (subcommand === "power" && flags.state === "off")) && !flags.confirmRemote) {
+        throw new WifiError("REMOTE_CONFIRMATION_REQUIRED", "Remote Wi-Fi changes may sever mesh access. Obtain operator approval and pass --confirm-remote.");
+      }
+      if (subcommand === "connect" && !flags.secretKey) {
+        throw new WifiError("REMOTE_SECRET_REQUIRED", "Remote connect requires an Auth secret key on the target node; stdin is not forwarded.");
+      }
+      if (subcommand === "connect" || subcommand === "forget" ||
+          (subcommand === "power" && flags.state === "off")) {
+        throw new WifiError("REMOTE_RECOVERY_REQUIRED", "Remote disruptive Wi-Fi changes are unavailable until an independent recovery path is verified. Use the target's local console.");
+      }
       result = await runOnMeshNode(flags.node, subcommand, flags, options);
-    } else if (subcommand === "status") {
+      if (result.ok !== true) throw new WifiError(result.error?.code || "REMOTE_OPERATION_FAILED", result.error?.message || "Remote Wi-Fi operation did not succeed.");
+    } else if (subcommand === "status" || subcommand === "diagnose" || subcommand === "recovery") {
       result = await getStatus({
         interface: flags.interface,
         timeoutMs: flags.timeout ?? undefined,
         platform: options.platform,
         runner: options.runner,
       });
+      if (subcommand === "diagnose") result = diagnoseStatus(result);
+      if (subcommand === "recovery") result = await assessRecovery(result, { runner: options.runner });
     } else if (subcommand === "scan") {
       result = await scanNetworks({
         interface: flags.interface,

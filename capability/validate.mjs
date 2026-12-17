@@ -100,8 +100,10 @@ export function defaultRunner(command, args = [], options = {}) {
     );
 
     if (options.input !== undefined && child.stdin) {
-      child.stdin.write(options.input);
-      child.stdin.end();
+      // A missing/early-exiting native helper may close stdin before the write.
+      // execFile reports the process error; avoid an unhandled EPIPE event.
+      child.stdin.on("error", () => {});
+      child.stdin.end(options.input);
     }
   });
 }
