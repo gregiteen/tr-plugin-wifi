@@ -78,3 +78,6 @@ A fleet success must contain a valid observation timestamp and typed link/radio/
 
 ## Qualified 0.1.2 owner distribution and installed peer verification
 Release acceptance distinguishes owner publication, private Git installation and Mesh bundle delivery. Exact digest and immutable commit must be verified independently after remote execution, including transport timeout. Do not mark peer delivery complete from Store flags or a Git installation.
+
+## Home target-scope acceptance increment
+Home shall accept a selected node and optional interface for read-only inspection. Remote selection disables radio changes and local-only observation/helper/signing actions. Scope changes require a new live reading, never reuse previous confirmation.

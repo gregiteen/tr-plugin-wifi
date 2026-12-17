@@ -74,3 +74,6 @@ Added three macOS removal regressions; full suite 67/67 with no skips and live r
 
 ## Qualified 0.1.2 owner distribution and installed peer verification
 68/68 tests and 2/2 clean configured gates passed at 31134c8, private push verified. Plugin Manager publication succeeded; cloud and MacBook 0.1.2 match owner SHA and pinned commit. Live fleet now correctly reports cloud not-applicable, both Macs observed, three unresolved roster entries. Remaining W-BUNDLE: successful Mesh peer delivery, final Core scaffold sync/qualification; W-EVENTS production signing, W12 isolated hardware/recovery, remaining consumer and alert acceptance. Keep disruptive operations disabled.
+
+## Home target-scope acceptance increment
+Implement scoped Home read operations and deterministic browser/DOM tests; retain native recovery restrictions. Version any changed portable source as a new patch candidate, not a mutation of the qualified 0.1.2 release.

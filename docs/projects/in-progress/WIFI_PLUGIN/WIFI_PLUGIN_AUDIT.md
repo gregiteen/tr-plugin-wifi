@@ -108,3 +108,6 @@ Fleet previously accepted incomplete and stale receipts as current observations.
 
 ## Qualified 0.1.2 owner distribution and installed peer verification
 Core 3.52.28 is installed on Mac mini, cloud and MacBook. Corrected generated npm lock metadata (orphan gcp-metadata@7.0.1) and normal preflight succeeded. Qualified commit 31134c893bc4321edf3b2c32d87c9e69473d2878; full gates 2/2 clean. Plugin Manager published and locked 0.1.2; Mesh catalog returns HTTP 500 from Mac mini. Both peers successfully installed the commit-pinned private Git source, independently verified matching 26-file digest 70db9159b7afaf34aff749b55a869b10b98dc8d2ac08203781e2fc44f050d701. Cloud command timed out but installed state verified. No hosted Store or successful peer transport claim.
+
+## Home target-scope acceptance increment
+Home currently only inspects the execution host and cannot select a Mesh node/interface despite R7. Add explicitly applied read-only scope and clear all prior evidence/confirmations on change.
