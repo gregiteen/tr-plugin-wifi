@@ -1,6 +1,18 @@
 {
   "name": "tr-plugin-wifi",
-  "version": "0.1.1",
+  "version": "0.1.2",
+  "files": [
+    "capability/*.mjs",
+    "capability/*.py",
+    "capability/*.swift",
+    "cli.mjs",
+    "observation.mjs",
+    "plugin.json",
+    "skills/",
+    "ui/",
+    "README.md",
+    "DESIGN.md"
+  ],
   "description": "Inspect and manage OS-level Wi-Fi interfaces, scans, saved profiles, and connections locally and across mesh nodes.",
   "type": "module",
   "main": "./capability/index.mjs",
