@@ -92,3 +92,7 @@ Provide a separate read-only Remote health panel, with no device override or wri
 
 ## WiFi release reconciliation — 2026-12-17
 Release acceptance is satisfied for private origin, locked Store and exact pinned installations on mini, MacBook and cloud. Do not conflate these with native peer delivery, production signed evidence, physical recovery or an authenticated live Eddie voice turn. Remote 0.2.5 restricts WiFi to passive health on the resolved device.
+
+
+## Zero-terminal local connection — 2026-12-17
+Users must not need a terminal. Local WiFi Home shall accept scanned or manually entered SSID, masked one-time password, existing Auth credential name, or explicit open-network mode; require affirmative confirmation; offer native helper preparation; show only evidence-supported result. Linux existing saved-profile requirement and remote read-only restriction remain. No automatic credential storage or plaintext persistence; saved credential creation remains with Auth.

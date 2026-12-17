@@ -122,3 +122,7 @@ Remote serves only host-required elements; existing management Home is not eligi
 
 ## WiFi release reconciliation — 2026-12-17
 Reconciled source history through 85cc206: ca1ff70 native credentials/diagnostics/recovery/Home; f578ce5 Mesh JSON and roster access; 414dae1 portable inventory; b1c225f helper/recovery/consumer health; 32f37ae applicability; 2e46c7a exact profile removal; 0e7d30e freshness; 31134c8 dependency lock; 309e4fb scoped Home; 1d06332 passive receipt validation; 85cc206 Remote panel. Earlier commits and findings remain in the Action Log. Latest release 0.1.5 has 71/71 tests and clean 2/2 gate receipt 398b0e35-3eaf-4371-bd7e-af11acb9bcea. All reachable installed hashes match d63db75bc095916ef402ba4030a326b12d6f998c85756a818e02c28adf8ca92c. Native peer transport, production signing and hardware drills remain open.
+
+
+## Zero-terminal local connection — 2026-12-17
+Physical MacBook en0 power-cycle and independent Mesh reconnection verified; native stdin-only secure association succeeded at 23:18:27Z. Owner Home lacked secure connect and helper provisioning despite backend readiness. Core plugin-frame.ts supports host.run(subcommand,args,{stdin}) and PluginPanel.tsx deliberately strips secret output; route requires config:write and validates a declared stdin secret. Local execution host is not necessarily the user's browser device.

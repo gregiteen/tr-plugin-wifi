@@ -88,3 +88,7 @@ Add owner panel and manifest opt-in, scoped UI tests including denied and stale 
 
 ## WiFi release reconciliation — 2026-12-17
 0.1.5 release complete for reachable installs, 71/71 and 2/2 gates; Core scaffold synced and pushed, 12/12 scaffold tests, zero drift across 757 pins. Plugin Manager lifecycle 8/8 after SSSS repair. Remaining: qualified new Core registry release, native peer distribution, production signing provisioning, hardware recovery/association, alerts/retention and authenticated consumer acceptance. Keep existing open tracker gates until their entire criteria pass.
+
+
+## Zero-terminal local connection — 2026-12-17
+Version 0.1.6 candidate separately from locked 0.1.5. Validate real browser interaction and DOM against stripped secret-operation acknowledgement, exact local interface, no password argument, input cleared, remote denial and fresh status evidence. Qualify, publish immutable artifact, propagate to reachable hosts and sync Core scaffold. Physical MacBook association and power cycle passed; Linux physical profile/rollback and authorized live customer browser remain distinct. Do not claim stored credentials are created automatically.

@@ -97,3 +97,7 @@ A standalone custom element opts into Remote's existing scoped host. It calls on
 
 ## WiFi release reconciliation — 2026-12-17
 85cc206 adds ui/remote-health.js and manifest host-required opt-in, with expiry timer, scope generation guard, and allowlisted display; local ui/home.js is unchanged by this increment. Remote 554f72c enforces health-only and denies caller node/interface flags at scoped-bridge.mjs. Core a0876966 mirrors portable owner files and pins. SSSS owner repair restored generated 0.18.0 project skill/scaffold; package peer declarations remain as audited, not silently changed.
+
+
+## Zero-terminal local connection — 2026-12-17
+0.1.6 ui/home.js uses the existing Core sandbox host.run secret stdin contract, never includes password in argv or output, clears password and approval before dispatch, suppresses credential-operation errors, refreshes status after owner acknowledgement. Local target and fresh interface required; scope change clears form and scan suggestions. Direct Auth credential reference uses existing --secret-key; no new cross-plugin secret transport. Explicit helper-build invokes existing owner command. Remote panel unchanged.

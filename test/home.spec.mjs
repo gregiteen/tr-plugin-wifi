@@ -9,6 +9,7 @@ test("Home browser DOM: structured rendering, freshness, confirmation and serial
   const { JSDOM } = require("jsdom");
   const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only" });
   t.after(() => dom.window.close());
+  dom.window.TextEncoder = TextEncoder;
   dom.window.eval(await fs.readFile(new URL("../ui/home.js", import.meta.url), "utf8"));
   const home = dom.window.document.createElement("tr-wifi-home");
   const status = () => ({ ok: true, platform: "darwin", interface: "en1", power: "on", connected: true, observedAt: new Date().toISOString() });
@@ -28,6 +29,30 @@ test("Home browser DOM: structured rendering, freshness, confirmation and serial
   assert.equal($("#detail-output").querySelectorAll("table").length, 1);
   assert.equal($("#detail-output").querySelector("img"), null);
   assert.match($("#detail-output").textContent, /0%/);
+  // The real sandbox strips credential-operation output. Test that contract.
+  const originalRun = home.host.run;
+  const joins = [];
+  home.host.run = async (command,args,options) => {
+    if (command === "connect") {
+      joins.push({args,options});
+      reading = {...status(),ssid:"Fixture"};
+      return {ok:true};
+    }
+    if (command === "helper-build") return {ok:true,readiness:"verified"};
+    return originalRun(command,args);
+  };
+  $("#join-ssid").value = "Fixture";
+  $("#join-password").value = "fixture-only-password";
+  await home.joinNetwork();
+  assert.equal(joins.length,0);
+  $("#join-confirm").checked = true;
+  await home.joinNetwork();
+  assert.deepEqual(JSON.parse(JSON.stringify(joins[0])), {args:["--ssid","Fixture","--interface","en1","--json"],options:{stdin:"fixture-only-password"}});
+  assert.equal($("#join-password").value,"");
+  assert.match($("#join-result").textContent,/Fresh link status verified/);
+  await home.prepareHelper();
+  assert.match($("#join-result").textContent,/helper ready/);
+  home.host.run = originalRun;
   await home.togglePower();
   assert.equal(calls.filter(c => c[0] === "power").length, 0);
   await home.readStatus(); // invalidates previous approval
@@ -73,6 +98,11 @@ test("Home browser DOM: structured rendering, freshness, confirmation and serial
   assert.equal($("#toggle-power").disabled, true);
   assert.equal($("#btn-observe").disabled, true);
   assert.equal($("#btn-helper").disabled, true);
+  assert.equal($("#join-submit").disabled, true);
+  assert.equal($("#join-password").disabled, true);
+  assert.equal($("#join-ssid").value, "");
+  await home.joinNetwork();
+  assert.equal(joins.length, 1);
   assert.equal($("#detail-output").textContent, "");
   const count = calls.length;
   await home.togglePower();
@@ -105,8 +135,9 @@ test("isolated Chromium Home click acceptance at phone width", { skip: !process.
   await page.evaluate(() => {
     window.fixtureCalls = [];
     const home = document.createElement("tr-wifi-home");
-    home.host = { run: async (command,args) => {
+    home.host = { run: async (command,args,options) => {
       window.fixtureCalls.push([command,...args]);
+      if (command === "connect") { window.joinStdin = options?.stdin === "fixture-only-password"; return {ok:true}; }
       if (command === "status") return { ok: true, platform: "linux", interface: "wlan0", power: "on", connected: null, observedAt: new Date().toISOString() };
       if (command === "power") return { ok: true, verification: "radio-readback", power: "off" };
       return { ok: true, networks: [{ ssid: "Fixture", signalPercent: 0, channel: 1 }] };
@@ -116,6 +147,14 @@ test("isolated Chromium Home click acceptance at phone width", { skip: !process.
   await page.getByText("Link Unknown", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Scan Nearby Networks" }).click();
   await page.getByRole("cell", { name: "Fixture" }).waitFor();
+  await page.getByLabel("Network name").fill("Fixture");
+  await page.getByLabel("Wi-Fi password").fill("fixture-only-password");
+  await page.getByLabel("I approve connecting this host to the selected network.").check();
+  await page.getByRole("button", {name:"Connect",exact:true}).click();
+  await page.getByText("Connection accepted, but fresh link identity is not yet confirmed.").waitFor();
+  assert.equal(await page.evaluate(() => window.joinStdin),true);
+  assert.equal(await page.getByLabel("Wi-Fi password").inputValue(),"");
+  assert.deepEqual(await page.evaluate(() => window.fixtureCalls.find(c=>c[0]==="connect")),["connect","--ssid","Fixture","--interface","wlan0","--json"]);
   await page.getByRole("button", { name: "Turn Off All Wi-Fi Radios" }).click();
   assert.equal(await page.evaluate(() => window.fixtureCalls.filter(c => c[0] === "power").length), 0);
   await page.getByRole("button", { name: "Confirm: turn off All Wi-Fi Radios" }).click();
