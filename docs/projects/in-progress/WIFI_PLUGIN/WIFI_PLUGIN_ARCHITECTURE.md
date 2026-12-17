@@ -93,3 +93,7 @@ Apply a shared diagnosis receipt validator at the CLI boundary; DNS/internet/Mes
 
 ## Remote health panel acceptance (2026-12-17)
 A standalone custom element opts into Remote's existing scoped host. It calls only health without target arguments, validates allowlisted fresh state and clears on scope changes. No new API, authentication or transport.
+
+
+## WiFi release reconciliation — 2026-12-17
+85cc206 adds ui/remote-health.js and manifest host-required opt-in, with expiry timer, scope generation guard, and allowlisted display; local ui/home.js is unchanged by this increment. Remote 554f72c enforces health-only and denies caller node/interface flags at scoped-bridge.mjs. Core a0876966 mirrors portable owner files and pins. SSSS owner repair restored generated 0.18.0 project skill/scaffold; package peer declarations remain as audited, not silently changed.

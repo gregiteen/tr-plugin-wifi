@@ -88,3 +88,7 @@ Diagnosis must validate timestamp, platform, exact requested interface and passi
 
 ## Remote health panel acceptance (2026-12-17)
 Provide a separate read-only Remote health panel, with no device override or write controls, and discard stale evidence and responses from former scopes.
+
+
+## WiFi release reconciliation — 2026-12-17
+Release acceptance is satisfied for private origin, locked Store and exact pinned installations on mini, MacBook and cloud. Do not conflate these with native peer delivery, production signed evidence, physical recovery or an authenticated live Eddie voice turn. Remote 0.2.5 restricts WiFi to passive health on the resolved device.

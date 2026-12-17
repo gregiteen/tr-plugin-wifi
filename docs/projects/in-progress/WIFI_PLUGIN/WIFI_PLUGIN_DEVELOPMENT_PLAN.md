@@ -84,3 +84,7 @@ Add deterministic rejection fixtures for stale, future-dated, mismatched and inv
 
 ## Remote health panel acceptance (2026-12-17)
 Add owner panel and manifest opt-in, scoped UI tests including denied and stale results, qualify next version and verify Remote discovery and actual installed owner.
+
+
+## WiFi release reconciliation — 2026-12-17
+0.1.5 release complete for reachable installs, 71/71 and 2/2 gates; Core scaffold synced and pushed, 12/12 scaffold tests, zero drift across 757 pins. Plugin Manager lifecycle 8/8 after SSSS repair. Remaining: qualified new Core registry release, native peer distribution, production signing provisioning, hardware recovery/association, alerts/retention and authenticated consumer acceptance. Keep existing open tracker gates until their entire criteria pass.
