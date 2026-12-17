@@ -45,3 +45,6 @@ Power-off confirmation expires after ten seconds and is bound to the observed pl
 
 ## W12 recovery readiness
 Recovery assessment exposes candidate, denied, authorization-required, unknown or unsupported checkpoint prerequisites, not authorization to mutate. Independent recovery proof remains mandatory for disruptive remote actions.
+
+## Mesh acceptance refinement
+Remote read operations must preserve remote JSON arguments and correctly distinguish transport status from Wi-Fi receipt status. Fleet must recognize configured access and self from the actual structured Mesh roster.

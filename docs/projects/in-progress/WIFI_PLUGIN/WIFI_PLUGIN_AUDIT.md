@@ -75,3 +75,6 @@ Home structured displays, stale-state handling and serialized controls implement
 
 ## W12 recovery readiness
 W12 inspected actual Mesh CLI and NetworkManager official checkpoint API (https://networkmanager.dev/docs/api/latest/nmcli and https://networkmanager.dev/docs/libnm/latest/NMClient.html). Per-device checkpoint rollback timeout is supported, but not proof of host-wide radio recovery. Added read-only recovery assessment. 44/44 tests including actual headless Chrome and real SSSS fixture passed PID 50770. Live Mac recovery CLI PID 50991 exit 0 reported no verified independent provider; no mutation.
+
+## Release smoke test — Mesh transport
+Cloud peer install of 0.1.0 verified by SHA-256 despite 30-second wrapper timeout. Live remote diagnostic exposed a Mesh --json flag collision; cloud-to-Mac transport itself succeeded. Patch preserves the remote flag in a quoted command, validates the Mesh envelope, and uses structured roster access/self metadata. Source-only cloud snapshot manifest ef43533f847d4ae8761180938af12f8431eb27e1aa448c6415b6c1317e794006; both gates passed, live diagnostic succeeded. Cloud has no nmcli; hardware and signed-event live acceptance remain open.

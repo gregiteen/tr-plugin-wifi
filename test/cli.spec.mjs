@@ -224,3 +224,20 @@ test("fleet bounds simultaneous observations and distinguishes transport and sta
   assert.equal(report.nodes[3].code, "REMOTE_INVALID_OUTPUT");
   assert.equal(report.nodes[0].status.connected, null);
 });
+
+
+test("live Mesh contract preserves remote JSON flag and unwraps receipt", async () => {
+  const io = makeCapture();
+  const runner = async (cmd, args) => {
+    assert.deepEqual(args, ["mesh", "exec", "macmini", "--timeout", "20", "'total-recall' 'wifi' 'diagnose' '--json'", "--json"]);
+    return { stdout: JSON.stringify({ success: true, exitCode: 0, stdout: JSON.stringify({ ok: true, platform: "darwin", interface: "en1", layers: {} }), stderr: "" }), stderr: "" };
+  };
+  assert.equal(await runCli(["diagnose", "--node", "macmini", "--json"], { stdout: io.stdout, stderr: io.stderr, runner }), 0);
+  assert.equal(JSON.parse(io.getOut()).node, "macmini");
+});
+
+test("Mesh roster reads access metadata and self", () => {
+  const nodes = parseMeshNodesOutput(JSON.stringify({ nodes: [{ hostname: "macmini", ip: "100.64.0.2", access_state: "configured", access: { ssh_user: "operator" } }, { hostname: "cloud", self: true }] }));
+  assert.equal(nodes[0].hasLogin, true);
+  assert.equal(nodes[1].self, true);
+});

@@ -1,6 +1,6 @@
 {
   "name": "tr-plugin-wifi",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Inspect and manage OS-level Wi-Fi interfaces, scans, saved profiles, and connections locally and across mesh nodes.",
   "type": "module",
   "main": "./capability/index.mjs",

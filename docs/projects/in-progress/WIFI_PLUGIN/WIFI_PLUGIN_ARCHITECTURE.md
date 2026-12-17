@@ -50,3 +50,6 @@ Native Home uses escaped structured tables, validated response envelopes, shared
 
 ## W12 recovery readiness
 capability/recovery.mjs uses read-only native nmcli version/permissions on Linux, and reports unsupported on macOS. Existing Mesh dispatch and Home expose the same assessment; no alternate SSH or rollback daemon. Linux checkpoint candidate does not cover global radio-off or profile removal without proven native behavior.
+
+## Mesh JSON transport contract
+Wi-Fi sends a shell-quoted single remote command through Mesh with a separate outer --json flag, validates the nested remote receipt against the transport exit status, and reads structured node roster access and self metadata. No new transport or scheduler.

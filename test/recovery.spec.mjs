@@ -31,7 +31,7 @@ test("remote recovery readiness uses Mesh without performing a mutation", async 
   const result = await runCli(["recovery","--node","fixture","--json"], {
     stdout: {write: s => out += s}, stderr: {write: s => assert.fail(s)},
     runner: async (cmd,args) => {
-      assert.deepEqual(args, ["mesh","exec","fixture","--timeout","20","total-recall","wifi","recovery","--json"]);
+      assert.deepEqual(args, ["mesh","exec","fixture","--timeout","20","'total-recall' 'wifi' 'recovery' '--json'","--json"]);
       return {stdout: JSON.stringify({ok:true,independentRecovery:"unverified",remoteDisruptiveAllowed:false})};
     },
   });

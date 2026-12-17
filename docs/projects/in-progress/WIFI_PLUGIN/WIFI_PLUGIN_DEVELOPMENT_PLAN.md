@@ -41,3 +41,6 @@ W04 browser fixture acceptance passed at phone width; W-HOME structured read vie
 
 ## W12 recovery readiness
 Recovery readiness implemented and verified in 44/44 regression suite and read-only native Mac CLI. Next implement and validate target-local timed checkpoint transaction on isolated Linux hardware, bind operation proof to authorization and verify actual rollback; do not enable remote mutations until proof. Retention and bundled publication still outstanding.
+
+## Release patch 0.1.1
+Patch Mesh JSON dispatch and roster mapping, verify regression fixtures and live remote diagnostic before republishing and upgrading the cloud peer. Retain safe refusal of disruptive remote operations and the remaining native hardware gates.

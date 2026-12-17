@@ -27,7 +27,7 @@ test("diagnose CLI routes to Mesh owner with no mutation", async () => {
     stdout: { write: (s) => { output += s; } },
     runner: async (cmd, args) => {
       assert.deepEqual(args.slice(0, 3), ["mesh", "exec", "lab"]);
-      assert.deepEqual(args.slice(-4), ["total-recall", "wifi", "diagnose", "--json"]);
+      assert.deepEqual(args.slice(-2), ["'total-recall' 'wifi' 'diagnose' '--json'", "--json"]);
       return { stdout: JSON.stringify(result) };
     },
   });

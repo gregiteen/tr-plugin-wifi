@@ -166,9 +166,10 @@ export function parseMeshNodesOutput(stdout) {
         .map((item) => ({
           name: item.name || item.hostname || item.givenName || null,
           ip: item.ip || item.ipAddresses?.[0] || null,
-          login: item.login || item.user || null,
+          login: item.access?.ssh_user || item.login || item.user || null,
           hasLogin: typeof item.hasLogin === "boolean" ? item.hasLogin :
-            Boolean(item.login || item.user) && !String(item.login || item.user).includes("(unknown user)"),
+            item.access_state === "configured" || Boolean(item.access?.ssh_user || item.login || item.user) && !String(item.login || item.user || "").includes("(unknown user)"),
+          self: item.self === true,
         }))
         .filter((item) => item.name);
     } catch {
@@ -192,12 +193,16 @@ export function parseMeshNodesOutput(stdout) {
   return nodes;
 }
 
-function parseRemoteReceipt(output) {
+function parseRemoteReceipt(output, depth = 0) {
   const raw = String(output || "").trim();
   for (const candidate of [raw, ...raw.split(/\r?\n/).map(line => line.trim())]) {
     try {
       const receipt = JSON.parse(candidate);
       if (receipt && typeof receipt.ok === "boolean") return receipt;
+      if (depth === 0 && receipt && typeof receipt.success === "boolean" && Number.isInteger(receipt.exitCode)) {
+        const inner = parseRemoteReceipt(receipt.stdout, 1) || parseRemoteReceipt(receipt.stderr, 1);
+        if (inner && (inner.ok ? receipt.success && receipt.exitCode === 0 : true)) return inner;
+      }
     } catch { /* Non-JSON diagnostics are not receipts. */ }
   }
   return null;
@@ -225,7 +230,7 @@ async function runOnMeshNode(nodeName, subcommand, flags, options = {}) {
   try {
     const res = await runner(
       trBin,
-      ["mesh", "exec", safeNode, "--timeout", String(timeoutSec), ...remoteArgs],
+      ["mesh", "exec", safeNode, "--timeout", String(timeoutSec), remoteArgs.map(arg => "'" + String(arg).replaceAll("'", "'\\''") + "'").join(" "), "--json"],
       { timeoutMs: (timeoutSec + 5) * 1000 }
     );
     const parsed = parseRemoteReceipt(res.stdout);
@@ -254,7 +259,7 @@ export async function runFleet(flags, options = {}) {
 
   let nodesRes;
   try {
-    nodesRes = await runner(trBin, ["mesh", "nodes"], { timeoutMs: 15000 });
+    nodesRes = await runner(trBin, ["mesh", "nodes", "--json"], { timeoutMs: 15000 });
   } catch (err) {
     throw new WifiError(
       "MESH_UNAVAILABLE",
@@ -269,7 +274,7 @@ export async function runFleet(flags, options = {}) {
   const results = new Array(discovered.length);
   let cursor = 0;
   const observeNode = async (node) => {
-      const local = Boolean(node.ip && localAddresses.has(node.ip));
+      const local = node.self === true || Boolean(node.ip && localAddresses.has(node.ip));
       if (!local && node.hasLogin === false) {
         return {
           node: node.name,
