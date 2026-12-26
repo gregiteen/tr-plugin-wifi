@@ -24,3 +24,5 @@ capability/.wifi-helper-*/
 .agent/
 .openhands/
 INSTRUCTIONS.md
+
+docs/projects

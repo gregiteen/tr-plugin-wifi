@@ -26,11 +26,12 @@
     "verify:mac-helper": "node capability/mac-helper.mjs verify"
   },
   "peerDependencies": {
-    "@gregiteen/ssss-cli": "0.17.0",
-    "total-recall-brain": "3.52.28"
+    "@gregiteen/ssss-cli": "0.18.0",
+    "total-recall-brain": "3.52.43"
   },
   "license": "MIT",
   "engines": {
     "node": ">=20"
-  }
+  },
+  "packageManager": "pnpm@12.29.0"
 }
